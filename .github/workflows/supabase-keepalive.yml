@@ -19,11 +19,28 @@ jobs:
         run: |
           set -e
 
+          # Remove accidental whitespace and trailing slashes
+          SUPABASE_URL=$(printf '%s' "$SUPABASE_URL" | tr -d '\r\n' | sed 's:/*$::')
+          SUPABASE_ANON_KEY=$(printf '%s' "$SUPABASE_ANON_KEY" | tr -d '\r\n')
+
+          # Validate URL without exposing its value
+          if [[ ! "$SUPABASE_URL" =~ ^https://[a-zA-Z0-9-]+\.supabase\.co$ ]]; then
+            echo "ERROR: SUPABASE_URL is not a valid base project URL."
+            exit 1
+          fi
+
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "ERROR: SUPABASE_ANON_KEY is empty."
+            exit 1
+          fi
+
+          echo "Supabase URL format validated."
+
           curl --fail --silent --show-error \
             --retry 2 \
             --retry-delay 5 \
             --output /dev/null \
             --write-out "Supabase response: HTTP %{http_code}\n" \
-            "${SUPABASE_URL%/}/rest/v1/profiles?select=id&limit=1" \
+            "${SUPABASE_URL}/rest/v1/profiles?select=id&limit=1" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
             -H "Authorization: Bearer ${SUPABASE_ANON_KEY}"
