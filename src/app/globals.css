@@ -328,7 +328,7 @@ section[id]>.section-container {
 }
 
 /* ---------------------------------------
-   ICON BOX
+   ICON BOX (Decorative badges)
    --------------------------------------- */
 
 .icon-box {
@@ -345,19 +345,8 @@ section[id]>.section-container {
 
   background: rgba(8, 145, 178, 0.12);
   color: #22d3ee;
-
-  transition:
-    background-color 300ms ease,
-    border-color 300ms ease,
-    transform 300ms ease,
-    box-shadow 300ms ease;
-}
-
-.icon-box:hover {
-  background: rgba(8, 145, 178, 0.2);
-  border-color: rgba(34, 211, 238, 0.55);
-  box-shadow: 0 0 24px rgba(34, 211, 238, 0.1);
-  transform: translateY(-2px);
+  pointer-events: none;
+  user-select: none;
 }
 
 .icon-box svg {

@@ -2,42 +2,36 @@
 
 import {
   FaEnvelope,
+  FaPhone,
   FaLinkedin,
   FaGithub,
   FaInstagram,
   FaFacebook,
+  FaLink,
 } from "react-icons/fa";
 import { motion, useReducedMotion } from "framer-motion";
 import { Code2, GraduationCap } from "lucide-react";
 import Image from "next/image";
+import type { Profile, SocialLink } from "@/types/database";
+import type { IconType } from "react-icons";
 
-const contacts = [
-  {
-    icon: FaEnvelope,
-    label: "Email",
-    href: "mailto:dulanjanakavinda252@gmail.com",
-  },
-  {
-    icon: FaLinkedin,
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/in/dulanjaner",
-  },
-  {
-    icon: FaGithub,
-    label: "GitHub",
-    href: "https://github.com/dulanjaner",
-  },
-  {
-    icon: FaInstagram,
-    label: "Instagram",
-    href: "https://www.instagram.com/dulanjaner/",
-  },
-  {
-    icon: FaFacebook,
-    label: "Facebook",
-    href: "https://www.facebook.com/dulanjaner",
-  },
-];
+const socialIconMap: Record<string, IconType> = {
+  FaEnvelope,
+  FaPhone,
+  FaLinkedin,
+  FaGithub,
+  FaInstagram,
+  FaFacebook,
+};
+
+const hoverColorMap: Record<string, string> = {
+  "hover:text-sky-400": "hover:text-sky-400",
+  "hover:text-green-400": "hover:text-green-400",
+  "hover:text-blue-400": "hover:text-blue-400",
+  "hover:text-purple-400": "hover:text-purple-400",
+  "hover:text-pink-400": "hover:text-pink-400",
+  "hover:text-blue-500": "hover:text-blue-500",
+};
 
 const containerVariants = {
   hidden: {
@@ -67,7 +61,12 @@ const itemVariants = {
   },
 };
 
-export default function Hero() {
+interface HeroProps {
+  profile: Profile;
+  socialLinks: SocialLink[];
+}
+
+export default function Hero({ profile, socialLinks }: HeroProps) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -95,67 +94,69 @@ export default function Hero() {
           <div className="glass profile-card rounded-[1.75rem] p-3 sm:p-3.5">
             <div className="relative h-[290px] overflow-hidden rounded-[1.25rem] border border-white/10 bg-slate-900/70 sm:h-[350px]">
               <Image
-                src="/resources/me.jpg"
-                alt="Portrait of Dulanjana Kumarasinghe"
+                src={profile.avatar_url || "/resources/me.jpg"}
+                alt={`Portrait of ${profile.full_name}`}
                 fill
+                unoptimized
                 className="profile-image object-cover object-top"
                 sizes="(max-width: 1024px) 100vw, 380px"
                 priority
               />
 
               <div className="absolute inset-0 bg-gradient-to-t from-[#020617]/75 via-transparent to-white/5" />
-
-              <div className="absolute left-3.5 top-3.5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/55 px-2.5 py-1.5 text-[11px] font-medium text-slate-100 backdrop-blur-md">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                Open to opportunities
-              </div>
             </div>
 
             <div className="px-2 pb-2 pt-4 text-center">
               <p className="text-lg font-extrabold tracking-tight sm:text-xl">
-                DULANJANA KUMARASINGHE
+                {profile.full_name}
               </p>
 
-              <p className="mt-1 text-xs font-semibold uppercase tracking-[0.2em] text-sky-300">
-                IT Undergraduate
+              <p className="mt-1 text-xs font-bold uppercase tracking-[0.1em] text-cyan-300 sm:text-sm">
+                {profile.professional_title}
               </p>
 
               {/* Social links */}
               <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {contacts.map((contact, index) => {
-                  const Icon = contact.icon;
-                  const external = contact.href.startsWith("http");
+                {socialLinks
+                  .filter((link) => link.is_active)
+                  .sort((a, b) => a.display_order - b.display_order)
+                  .map((link, index) => {
+                    const Icon = socialIconMap[link.icon_name] ?? FaLink;
+                    const external = /^https?:\/\//i.test(link.url);
 
-                  return (
-                    <motion.a
-                      key={contact.label}
-                      href={contact.href}
-                      target={external ? "_blank" : undefined}
-                      rel={external ? "noopener noreferrer" : undefined}
-                      aria-label={contact.label}
-                      title={contact.label}
-                      initial={
-                        reduceMotion
-                          ? false
-                          : { opacity: 0, scale: 0.75 }
-                      }
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{
-                        delay: 0.55 + index * 0.07,
-                        duration: 0.25,
-                      }}
-                      whileHover={
-                        reduceMotion ? undefined : { scale: 1.08, y: -2 }
-                      }
-                      whileTap={
-                        reduceMotion ? undefined : { scale: 0.94 }
-                      }
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/20 bg-cyan-400/[0.07] text-cyan-300 transition-colors duration-300 hover:border-cyan-400/50 hover:bg-cyan-400/15"
-                    >
-                      <Icon size={15} />
-                    </motion.a>
-                  );
-                })}
+                    const hoverClass =
+                      hoverColorMap[link.hover_color_class] ?? "";
+
+                    return (
+                      <motion.a
+                        key={link.id}
+                        href={link.url}
+                        target={external ? "_blank" : undefined}
+                        rel={external ? "noopener noreferrer" : undefined}
+                        aria-label={link.label}
+                        title={link.label}
+                        initial={
+                          reduceMotion
+                            ? false
+                            : { opacity: 0, scale: 0.75 }
+                        }
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{
+                          delay: 0.55 + index * 0.07,
+                          duration: 0.25,
+                        }}
+                        whileHover={
+                          reduceMotion ? undefined : { scale: 1.08, y: -2 }
+                        }
+                        whileTap={
+                          reduceMotion ? undefined : { scale: 0.94 }
+                        }
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/20 bg-cyan-400/[0.07] text-cyan-300 transition-colors duration-300 hover:border-cyan-400/50 hover:bg-cyan-400/15 ${hoverClass}`}
+                      >
+                        <Icon size={15} />
+                      </motion.a>
+                    );
+                  })}
               </div>
 
               {/* Contact button */}
@@ -196,11 +197,11 @@ export default function Hero() {
             </p>
 
             <h1 className="text-4xl font-black leading-[1.05] tracking-[-0.04em] sm:text-5xl lg:text-[3.5rem]">
-              DULANJANA
+              {profile.first_name}
             </h1>
 
             <h2 className="gradient-text mt-1 text-3xl font-black leading-[1.08] tracking-[-0.035em] sm:text-4xl lg:text-[3rem]">
-              KUMARASINGHE
+              {profile.last_name}
             </h2>
 
             {/* Degree with matching icon */}
@@ -210,7 +211,7 @@ export default function Hero() {
               </div>
 
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan-200 sm:text-sm">
-                BSc (Hons) Information Technology
+                {profile.degree_subtitle}
               </p>
             </div>
           </motion.div>
@@ -218,13 +219,9 @@ export default function Hero() {
           {/* Introduction paragraph */}
           <motion.p
             variants={itemVariants}
-            className="max-w-xl text-left text-sm leading-7 text-slate-300 sm:text-base sm:leading-7"
+            className="max-w-xl text-justify text-sm leading-7 text-slate-300 sm:text-base sm:leading-7"
           >
-            I&apos;m an Information Technology undergraduate at General Sir John
-            Kotelawala Defence University, interested in building useful,
-            accessible and responsive digital experiences. I enjoy working
-            across web and application development while continuing to strengthen
-            my skills in modern technologies, usability and software engineering.
+            {profile.short_bio}
           </motion.p>
 
           {/* Action buttons */}

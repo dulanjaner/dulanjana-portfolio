@@ -7,10 +7,8 @@ import {
     GraduationCap,
     BriefcaseBusiness,
     Code2,
-    Award,
     Trophy,
     Settings2,
-    MessageSquare,
     ExternalLink,
     LogOut,
 } from "lucide-react";
@@ -42,34 +40,16 @@ const dashboardItems = [
         icon: GraduationCap,
     },
     {
-        title: "Experience",
-        description: "Manage your professional and project experience.",
+        title: "Experience & Certifications",
+        description: "Manage your professional experience and certificates.",
         href: "/admin/experience",
         icon: BriefcaseBusiness,
-    },
-    {
-        title: "Certificates",
-        description: "Manage certificates and credential links.",
-        href: "/admin/certificates",
-        icon: Award,
     },
     {
         title: "Achievements",
         description: "Manage awards and other achievements.",
         href: "/admin/achievements",
         icon: Trophy,
-    },
-    {
-        title: "Social Links",
-        description: "Manage your social media profiles and links.",
-        href: "/admin/social-links",
-        icon: ExternalLink,
-    },
-    {
-        title: "Contact Messages",
-        description: "View and manage messages submitted through your portfolio.",
-        href: "/admin/messages",
-        icon: MessageSquare,
     },
     {
         title: "Section Settings",

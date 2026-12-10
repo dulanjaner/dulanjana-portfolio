@@ -1,4 +1,3 @@
-"use client";
 
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
@@ -11,8 +10,13 @@ import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
 import ScrollIndicator from "@/components/ScrollIndicator";
 import ParticleBackground from "@/components/ParticleBackground";
+import { getPortfolioData } from "@/lib/portfolio-data";
 
-export default function Home() {
+export const revalidate = 0;
+
+export default async function Home() {
+  const portfolioData = await getPortfolioData();
+
   return (
     <>
       <ParticleBackground />
@@ -22,12 +26,19 @@ export default function Home() {
       <Navbar />
 
       <main>
-        <Hero />
-        <About />
+        <Hero
+          profile={portfolioData.profile}
+          socialLinks={portfolioData.socialLinks}
+        />
+
+        <About profile={portfolioData.profile} />
         <Skills />
         <Projects preview />
-        <Experience />
-        <Education />
+        <Experience
+          items={portfolioData.experience}
+          certificates={portfolioData.certificates}
+        />
+        <Education items={portfolioData.education} />
         <Contact />
       </main>
 

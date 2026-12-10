@@ -1,12 +1,12 @@
 "use client";
 
+import type { Profile } from "@/types/database";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   GraduationCap,
   Code2,
   Lightbulb,
   Target,
-  ArrowUpRight,
 } from "lucide-react";
 
 const highlights = [
@@ -30,7 +30,11 @@ const highlights = [
   },
 ];
 
-export default function About() {
+interface AboutProps {
+  profile: Profile;
+}
+
+export default function About({ profile }: AboutProps) {
   const reduceMotion = useReducedMotion();
 
   const containerVariants = {
@@ -97,11 +101,7 @@ export default function About() {
             variants={itemVariants}
             className="mx-auto mt-3 max-w-2xl text-left text-sm leading-7 text-slate-400 sm:text-center sm:text-base"
           >
-            I&apos;m an Information Technology undergraduate at General Sir
-            John Kotelawala Defence University, passionate about technology,
-            software development and creating useful digital experiences.
-            I enjoy learning new technologies, solving problems and turning
-            ideas into practical applications.
+            {profile.about_markdown || profile.short_bio}
           </motion.p>
         </motion.div>
 
@@ -117,7 +117,6 @@ export default function About() {
           >
             <motion.div
               variants={itemVariants}
-              whileHover={reduceMotion ? undefined : { y: -4 }}
               className="glass group relative h-full overflow-hidden rounded-3xl p-5 sm:p-6 lg:p-7"
             >
               <div
@@ -171,15 +170,14 @@ export default function About() {
                 <motion.div
                   key={item.title}
                   variants={itemVariants}
-                  whileHover={reduceMotion ? undefined : { y: -3 }}
-                  className="glass group flex items-start gap-4 rounded-2xl p-4 sm:items-center sm:gap-5 sm:p-5"
+                  className="glass flex items-start gap-4 rounded-2xl p-4 sm:items-center sm:gap-5 sm:p-5"
                 >
                   <div className="icon-box !h-11 !w-11 !rounded-xl sm:!h-12 sm:!w-12">
                     <Icon aria-hidden="true" />
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-base font-semibold text-white transition-colors duration-300 group-hover:text-cyan-200 sm:text-lg">
+                    <h3 className="text-base font-semibold text-white sm:text-lg">
                       {item.title}
                     </h3>
 
@@ -187,12 +185,6 @@ export default function About() {
                       {item.description}
                     </p>
                   </div>
-
-                  <ArrowUpRight
-                    aria-hidden="true"
-                    size={18}
-                    className="mt-1 shrink-0 text-slate-600 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-cyan-300 sm:mt-0"
-                  />
                 </motion.div>
               );
             })}

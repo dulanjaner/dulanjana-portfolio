@@ -39,6 +39,9 @@ export interface EducationItem {
   field_of_study?: string | null;
   duration: string;
   logo_url: string | null;
+  education_level: string;
+  icon_name: string;
+  is_current: boolean;
   display_order: number;
   is_visible: boolean;
   created_at?: string;
@@ -82,6 +85,7 @@ export interface CertificateItem {
   image_url: string;
   issuer?: string | null;
   credential_url?: string | null;
+  icon_name: string;
   display_order: number;
   is_visible: boolean;
   created_at?: string;

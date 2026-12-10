@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CertificateItem, ExperienceItem } from "@/types/database";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -9,34 +10,21 @@ import {
   Award,
   ExternalLink,
   X,
-  GraduationCap,
   ArrowRight,
 } from "lucide-react";
+import CertificateIcon from "@/components/CertificateIcon";
 
-const certificates = [
-  {
-    title: "CCNA",
-    desc: "Introduction to Networks",
-    image:
-      "/resources/CCNA Introduction to Networks Certificate_page-0001.jpg",
-  },
-  {
-    title: "Cybersecurity",
-    desc: "Introduction to Cybersecurity",
-    image:
-      "/resources/cybersecurity-certificate.jpg",
-  },
-  {
-    title: "Web Design",
-    desc: "Web Design for Beginners",
-    image:
-      "/resources/Web_Design_for_Beginners_E-Certificate_page-0001.jpg",
-  },
-];
+interface ExperienceProps {
+  items: ExperienceItem[];
+  certificates: CertificateItem[];
+}
 
-export default function Experience() {
+export default function Experience({
+  items,
+  certificates,
+}: ExperienceProps) {
   const [selectedCertificate, setSelectedCertificate] =
-    useState<(typeof certificates)[number] | null>(null);
+    useState<CertificateItem | null>(null);
 
   const reduceMotion = useReducedMotion();
 
@@ -139,57 +127,68 @@ export default function Experience() {
               </h3>
             </div>
 
-            <motion.article
-              whileHover={reduceMotion ? undefined : { y: -3 }}
-              className="glass group relative overflow-hidden rounded-3xl border border-white/10 p-5 transition-colors duration-300 hover:border-cyan-400/30 sm:p-7"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-cyan-400/[0.05] blur-3xl transition-colors duration-300 group-hover:bg-cyan-400/10"
-              />
-
-              <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
-                <div className="relative flex h-14 w-14 shrink-0 self-start items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-2 shadow-lg shadow-black/25 backdrop-blur-md transition-all duration-300 group-hover:scale-105 group-hover:border-cyan-400/40 group-hover:bg-cyan-400/[0.06] group-hover:shadow-[0_0_24px_rgba(34,211,238,0.18)] sm:h-16 sm:w-16 sm:p-2.5">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-tr from-cyan-400/10 via-transparent to-white/5 opacity-50"
-                  />
-                  <div className="relative h-full w-full">
-                    <Image
-                      src="/resources/Bank of Ceylon.png"
-                      alt="Bank of Ceylon logo"
-                      fill
-                      sizes="64px"
-                      className="object-contain drop-shadow-[0_0_1px_rgba(255,255,255,0.85)] drop-shadow-[0_4px_10px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-105"
+            {items.length > 0 ? (
+              <div className="space-y-4">
+                {items.map((item) => (
+                  <motion.article
+                    key={item.id}
+                    whileHover={reduceMotion ? undefined : { y: -3 }}
+                    className="glass group relative overflow-hidden rounded-3xl border border-white/10 p-5 transition-colors duration-300 hover:border-cyan-400/30 sm:p-7"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-cyan-400/[0.05] blur-3xl transition-colors duration-300 group-hover:bg-cyan-400/10"
                     />
-                  </div>
-                </div>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <h4 className="text-xl font-bold text-white sm:text-2xl">
-                        Bank of Ceylon
-                      </h4>
+                    <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+                      <div className="relative flex h-14 w-14 shrink-0 self-start items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-2 shadow-lg shadow-black/25 backdrop-blur-md transition-all duration-300 group-hover:scale-105 group-hover:border-cyan-400/40 sm:h-16 sm:w-16 sm:p-2.5">
+                        {item.logo_url ? (
+                          <Image
+                            src={item.logo_url}
+                            alt={`${item.company_name} logo`}
+                            fill
+                            sizes="64px"
+                            unoptimized
+                            className="object-contain p-1"
+                          />
+                        ) : (
+                          <BriefcaseBusiness
+                            className="text-cyan-300"
+                            size={26}
+                          />
+                        )}
+                      </div>
 
-                      <p className="mt-1.5 font-medium text-cyan-300">
-                        Internship Trainee
-                      </p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <div>
+                            <h4 className="text-xl font-bold text-white sm:text-2xl">
+                              {item.company_name}
+                            </h4>
+
+                            <p className="mt-1.5 font-medium text-cyan-300">
+                              {item.role_title}
+                            </p>
+                          </div>
+
+                          <span className="w-fit rounded-full border border-cyan-400/20 bg-cyan-400/5 px-3 py-1.5 text-xs font-medium text-cyan-200 sm:text-sm">
+                            {item.duration}
+                          </span>
+                        </div>
+
+                        <p className="mt-3 max-w-3xl whitespace-pre-line text-sm leading-7 text-slate-400 sm:text-base">
+                          {item.description}
+                        </p>
+                      </div>
                     </div>
-
-                    <span className="w-fit rounded-full border border-cyan-400/20 bg-cyan-400/5 px-3 py-1.5 text-xs font-medium text-cyan-200 sm:text-sm">
-                      June 2023 – January 2024
-                    </span>
-                  </div>
-
-                  <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400 sm:text-base">
-                    Gained hands-on experience in banking operations during
-                    my internship at one of Sri Lanka&apos;s leading financial
-                    institutions.
-                  </p>
-                </div>
+                  </motion.article>
+                ))}
               </div>
-            </motion.article>
+            ) : (
+              <p className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm text-slate-400">
+                No professional experience has been added yet.
+              </p>
+            )}
           </motion.div>
 
           {/* Certifications */}
@@ -230,7 +229,7 @@ export default function Experience() {
             >
               {certificates.map((cert) => (
                 <motion.button
-                  key={cert.title}
+                  key={cert.id}
                   type="button"
                   variants={itemVariants}
                   whileHover={reduceMotion ? undefined : { y: -4 }}
@@ -241,7 +240,7 @@ export default function Experience() {
                 >
                   <div className="relative flex aspect-[16/11] w-full items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-slate-950/60">
                     <Image
-                      src={cert.image}
+                      src={cert.image_url}
                       alt={`${cert.title} certificate preview`}
                       fill
                       sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
@@ -263,20 +262,15 @@ export default function Experience() {
 
                   <div className="flex items-start gap-3 pt-3.5">
                     <div className="icon-box !h-9 !w-9 !rounded-lg">
-                      <GraduationCap aria-hidden="true" />
-                    </div>
+                      <CertificateIcon name={cert.icon_name} size={20} />                    </div>
 
                     <div className="min-w-0 flex-1">
                       <h4 className="font-semibold text-white transition-colors group-hover:text-cyan-200">
                         {cert.title}
                       </h4>
 
-                      <p className="mt-1 text-sm leading-6 text-slate-400">
-                        {cert.desc}
-                      </p>
-
-                      <p className="mt-2 text-xs font-medium text-cyan-300">
-                        Click to enlarge
+                      <p className="mt-2 text-sm text-gray-400">
+                        {cert.issuer || "Issuing organization not specified"}
                       </p>
                     </div>
                   </div>
@@ -326,10 +320,6 @@ export default function Experience() {
                     <h3 className="truncate font-semibold text-white">
                       {selectedCertificate.title}
                     </h3>
-
-                    <p className="mt-1 truncate text-sm text-slate-400">
-                      {selectedCertificate.desc}
-                    </p>
                   </div>
                 </div>
 
@@ -345,12 +335,21 @@ export default function Experience() {
 
               <div className="relative h-[65vh] min-h-[250px] w-full sm:h-[75vh]">
                 <Image
-                  src={selectedCertificate.image}
+                  src={selectedCertificate.image_url}
                   alt={`${selectedCertificate.title} certificate`}
                   fill
                   sizes="100vw"
                   className="object-contain p-3 sm:p-5"
                 />
+              </div>
+              <div className="border-t border-white/10 px-5 py-4">
+                <h4 className="mb-2 text-sm font-semibold text-cyan-300">
+                  Certificate Description
+                </h4>
+
+                <p className="text-sm leading-7 text-slate-300">
+                  {selectedCertificate.subtitle_desc}
+                </p>
               </div>
             </motion.div>
           </motion.div>

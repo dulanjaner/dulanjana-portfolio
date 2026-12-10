@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
     ArrowLeft,
     ExternalLink,
@@ -119,6 +120,13 @@ function splitTags(value: string): string[] {
         .map((item) => item.trim())
         .filter(Boolean);
 }
+const ALLOWED_IMAGE_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+];
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 export default function AdminProjectsPage() {
     const [projects, setProjects] = useState<Project[]>([]);
@@ -132,6 +140,10 @@ export default function AdminProjectsPage() {
     const [success, setSuccess] = useState("");
     const [draggingId, setDraggingId] = useState<string | null>(null);
     const [reordering, setReordering] = useState(false);
+    const [selectedImage, setSelectedImage] = useState<File | null>(null);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [uploadingImage, setUploadingImage] = useState(false);
+    const [removeCoverImage, setRemoveCoverImage] = useState(false);
 
     useEffect(() => {
         if (!error) return;
@@ -207,6 +219,10 @@ export default function AdminProjectsPage() {
     }, [loadProjects]);
 
     function openNewForm() {
+        setSelectedImage(null);
+        setRemoveCoverImage(false);
+        setImagePreview(null);
+        setUploadingImage(false);
         setEditingId(null);
         setForm({ ...emptyForm, display_order: String(projects.length + 1) });
         setShowForm(true);
@@ -216,6 +232,10 @@ export default function AdminProjectsPage() {
     }
 
     function openEditForm(project: Project) {
+        setSelectedImage(null);
+        setRemoveCoverImage(false);
+        setImagePreview(null);
+        setUploadingImage(false);
         setEditingId(project.id);
         setForm(toForm(project));
         setShowForm(true);
@@ -225,6 +245,14 @@ export default function AdminProjectsPage() {
     }
 
     function closeForm() {
+        if (imagePreview?.startsWith("blob:")) {
+            URL.revokeObjectURL(imagePreview);
+        }
+
+        setSelectedImage(null);
+        setRemoveCoverImage(false);
+        setImagePreview(null);
+        setUploadingImage(false);
         setShowForm(false);
         setEditingId(null);
         setForm(emptyForm);
@@ -236,6 +264,79 @@ export default function AdminProjectsPage() {
     ) {
         setForm((current) => ({ ...current, [key]: value }));
     }
+    function handleImageSelection(event: ChangeEvent<HTMLInputElement>) {
+        const file = event.target.files?.[0];
+
+        if (!file) return;
+
+        setError("");
+        setSuccess("");
+
+        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+            setError("Please select a JPEG, PNG or WebP image.");
+            event.target.value = "";
+            return;
+        }
+
+        if (file.size > MAX_IMAGE_SIZE) {
+            setError("Image size must not exceed 5 MB.");
+            event.target.value = "";
+            return;
+        }
+
+        if (imagePreview?.startsWith("blob:")) {
+            URL.revokeObjectURL(imagePreview);
+        }
+
+        setSelectedImage(file);
+        setRemoveCoverImage(false);
+        setImagePreview(URL.createObjectURL(file));
+
+        event.target.value = "";
+    }
+
+
+    async function uploadProjectImage(): Promise<string | null> {
+        if (removeCoverImage) {
+            return null;
+        }
+
+        if (!selectedImage) {
+            return form.cover_image_url || null;
+        }
+
+        setUploadingImage(true);
+
+        try {
+            const supabase = createClient();
+
+            const extension =
+                selectedImage.name.split(".").pop()?.toLowerCase() || "jpg";
+
+            const filePath = `projects/project-${Date.now()}.${extension}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from("portfolio-media")
+                .upload(filePath, selectedImage, {
+                    cacheControl: "3600",
+                    contentType: selectedImage.type,
+                    upsert: false,
+                });
+
+            if (uploadError) {
+                throw uploadError;
+            }
+
+            const { data } = supabase.storage
+                .from("portfolio-media")
+                .getPublicUrl(filePath);
+
+            return data.publicUrl;
+        } finally {
+            setUploadingImage(false);
+        }
+    }
+
 
     async function handleSave(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -302,6 +403,7 @@ export default function AdminProjectsPage() {
             if (adminError || !admin) {
                 throw new Error("You are not authorized to manage projects.");
             }
+            const finalCoverImageUrl = await uploadProjectImage();
 
             const payload = {
                 title: form.title.trim(),
@@ -309,8 +411,7 @@ export default function AdminProjectsPage() {
                 short_description: form.short_description.trim(),
                 full_description: form.full_description.trim(),
                 icon: form.icon.trim() || "Code2",
-                cover_image_url: form.cover_image_url.trim() || null,
-                challenges: splitLines(form.challenges_text),
+                cover_image_url: finalCoverImageUrl || null, challenges: splitLines(form.challenges_text),
                 architecture: form.architecture.trim(),
                 tags: splitTags(form.tags_text),
                 github_url: form.github_url.trim(),
@@ -658,7 +759,7 @@ export default function AdminProjectsPage() {
                                         htmlFor="project-tech-summary"
                                         className="mb-2 block text-sm font-medium text-slate-300"
                                     >
-                                        Technology Summary
+                                        Main Technologies
                                     </label>
                                     <input
                                         id="project-tech-summary"
@@ -751,6 +852,55 @@ export default function AdminProjectsPage() {
                                 </div>
                             </div>
 
+
+                            {/* Project Cover Image */}
+                            <div className="space-y-3">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300">
+                                        Project Cover Image
+                                    </label>
+                                    <p className="mt-1 text-xs text-gray-500">
+                                        Upload a JPEG, PNG or WebP image. Maximum size: 5 MB.
+                                    </p>
+                                </div>
+
+
+                                {!removeCoverImage && (imagePreview || form.cover_image_url) && (
+                                    <div className="space-y-3">
+                                        <div
+                                            className="h-48 w-full overflow-hidden rounded-xl border border-white/10 bg-gray-900 bg-cover bg-center"
+                                            style={{
+                                                backgroundImage: `url("${imagePreview || form.cover_image_url}")`,
+                                            }}
+                                        />
+
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (imagePreview?.startsWith("blob:")) {
+                                                    URL.revokeObjectURL(imagePreview);
+                                                }
+
+                                                setSelectedImage(null);
+                                                setImagePreview(null);
+                                                setRemoveCoverImage(true);
+                                            }}
+                                            className="rounded-lg border border-red-400/20 px-4 py-2 text-sm text-red-300 transition hover:bg-red-400/10"
+                                        >
+                                            Remove Cover Image
+                                        </button>
+                                    </div>
+                                )}
+
+
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={handleImageSelection}
+                                    className="block w-full cursor-pointer rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-gray-300 file:mr-4 file:rounded-md file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-sm file:text-white hover:file:bg-white/20"
+                                />
+                            </div>
+
                             <div>
                                 <p className="mb-3 block text-sm font-medium text-slate-300">Project Card Icon</p>
                                 <p className="mb-4 text-xs text-slate-500">Choose an icon tile like the ones shown on your portfolio project cards.</p>
@@ -793,7 +943,7 @@ export default function AdminProjectsPage() {
                                     htmlFor="project-tags"
                                     className="mb-2 block text-sm font-medium text-slate-300"
                                 >
-                                    Technologies / Tags
+                                    Technology Tags
                                 </label>
                                 <input
                                     id="project-tags"
@@ -884,19 +1034,20 @@ export default function AdminProjectsPage() {
 
                                 <button
                                     type="submit"
-                                    disabled={saving}
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-60"
+                                    disabled={saving || uploadingImage} className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     {saving ? (
                                         <LoaderCircle size={18} className="animate-spin" />
                                     ) : (
                                         <Save size={18} />
                                     )}
-                                    {saving
-                                        ? "Saving..."
-                                        : editingId
-                                            ? "Save Changes"
-                                            : "Add Project"}
+                                    {uploadingImage
+                                        ? "Uploading Image..."
+                                        : saving
+                                            ? "Saving..."
+                                            : editingId
+                                                ? "Save Changes"
+                                                : "Add Project"}
                                 </button>
                             </div>
                         </form>
@@ -971,14 +1122,30 @@ export default function AdminProjectsPage() {
                                         onDragEnd={() => setDraggingId(null)}
                                         className={`overflow-hidden rounded-2xl border bg-slate-900/70 transition ${draggingId === project.id ? "border-cyan-400 opacity-50" : "border-white/10 hover:border-sky-400/25"} ${reordering ? "cursor-wait" : "cursor-grab active:cursor-grabbing"}`}
                                     >
-                                        <div className="flex h-28 items-center justify-center border-b border-white/5 bg-gradient-to-br from-sky-400/10 to-violet-400/10">
-                                            <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-400/30 bg-slate-950/70 text-cyan-300 shadow-lg shadow-cyan-950/20">
-                                                {(() => {
-                                                    const SelectedIcon = PROJECT_ICONS.find((item) => item.name === project.icon)?.Icon ?? FolderKanban;
-                                                    return <SelectedIcon size={32} strokeWidth={1.8} />;
-                                                })()}
-                                            </span>
+
+                                        <div className="relative flex h-40 items-center justify-center overflow-hidden border-b border-white/5 bg-gradient-to-br from-sky-400/10 to-violet-400/10">
+                                            {project.cover_image_url ? (
+                                                <Image
+                                                    src={project.cover_image_url}
+                                                    alt={`${project.title} cover`}
+                                                    fill
+                                                    sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                                                    className="object-cover"
+                                                    unoptimized
+                                                />
+                                            ) : (
+                                                <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-400/30 bg-slate-950/70 text-cyan-300 shadow-lg shadow-cyan-950/20">
+                                                    {(() => {
+                                                        const SelectedIcon = PROJECT_ICONS.find(
+                                                            (item) => item.name === project.icon
+                                                        )?.Icon ?? FolderKanban;
+
+                                                        return <SelectedIcon size={32} strokeWidth={1.8} />;
+                                                    })()}
+                                                </span>
+                                            )}
                                         </div>
+
 
                                         <div className="p-5">
                                             <div className="mb-3 flex flex-wrap items-center gap-2">

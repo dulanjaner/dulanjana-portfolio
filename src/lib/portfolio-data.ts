@@ -115,11 +115,16 @@ export async function getPortfolioData(): Promise<PortfolioData & { errorDetails
     return {
       profile: profileRes.data || fallbackProfile,
       socialLinks: socialRes.data && socialRes.data.length > 0 ? socialRes.data : fallbackSocialLinks,
-      education: educationRes.data && educationRes.data.length > 0 ? educationRes.data : fallbackEducation,
-      experience: experienceRes.data && experienceRes.data.length > 0 ? experienceRes.data : fallbackExperience,
+      education: educationRes.error
+        ? fallbackEducation
+        : educationRes.data ?? [],
+      experience: experienceRes.error
+        ? fallbackExperience
+        : experienceRes.data ?? [],
       projects: projectsRes.data && projectsRes.data.length > 0 ? projectsRes.data : fallbackProjects,
-      certificates:
-        certificatesRes.data && certificatesRes.data.length > 0 ? certificatesRes.data : fallbackCertificates,
+      certificates: certificatesRes.error
+        ? fallbackCertificates
+        : certificatesRes.data ?? [],
       skills: skillsRes.data && skillsRes.data.length > 0 ? skillsRes.data : fallbackSkillCategories,
       achievements:
         achievementsRes.data && achievementsRes.data.length > 0 ? achievementsRes.data : fallbackAchievements,
