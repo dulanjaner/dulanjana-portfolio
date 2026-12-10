@@ -1,5 +1,31 @@
 "use client";
 
+import type { IconType } from "react-icons";
+
+import {
+  SiReact,
+  SiNextdotjs,
+  SiTypescript,
+  SiJavascript,
+  SiHtml5,
+  SiCss,
+  SiTailwindcss,
+  SiNodedotjs,
+  SiExpress,
+  SiOpenjdk,
+  SiPython,
+  SiPostgresql,
+  SiMysql,
+  SiMongodb,
+  SiSupabase,
+  SiDocker,
+  SiLinux,
+  SiGit,
+  SiGithub,
+  SiPostman,
+  SiSelenium,
+  SiFigma,
+} from "react-icons/si";
 import {
   FormEvent,
   useCallback,
@@ -112,14 +138,60 @@ const SKILL_ICONS: { name: string; label: string; icon: LucideIcon }[] = [
   { name: "Brain", label: "AI / Brain", icon: Brain },
   { name: "Settings", label: "Settings", icon: Settings },
 ];
+const BRAND_SKILL_ICONS: {
+  name: string;
+  label: string;
+  icon: IconType;
+}[] = [
+    { name: "SiReact", label: "React", icon: SiReact },
+    { name: "SiNextdotjs", label: "Next.js", icon: SiNextdotjs },
+    { name: "SiTypescript", label: "TypeScript", icon: SiTypescript },
+    { name: "SiJavascript", label: "JavaScript", icon: SiJavascript },
+    { name: "SiHtml5", label: "HTML5", icon: SiHtml5 },
+    { name: "SiCss", label: "CSS", icon: SiCss },
+    { name: "SiTailwindcss", label: "Tailwind CSS", icon: SiTailwindcss },
+    { name: "SiNodedotjs", label: "Node.js", icon: SiNodedotjs },
+    { name: "SiExpress", label: "Express.js", icon: SiExpress },
+    { name: "SiOpenjdk", label: "Java", icon: SiOpenjdk },
+    { name: "SiPython", label: "Python", icon: SiPython },
+    { name: "SiPostgresql", label: "PostgreSQL", icon: SiPostgresql },
+    { name: "SiMysql", label: "MySQL", icon: SiMysql },
+    { name: "SiMongodb", label: "MongoDB", icon: SiMongodb },
+    { name: "SiSupabase", label: "Supabase", icon: SiSupabase },
+    { name: "SiDocker", label: "Docker", icon: SiDocker },
+    { name: "SiLinux", label: "Linux", icon: SiLinux },
+    { name: "SiGit", label: "Git", icon: SiGit },
+    { name: "SiGithub", label: "GitHub", icon: SiGithub },
+    { name: "SiPostman", label: "Postman", icon: SiPostman },
+    { name: "SiSelenium", label: "Selenium", icon: SiSelenium },
+    { name: "SiFigma", label: "Figma", icon: SiFigma },
+  ];
+
+const BRAND_SKILL_ICON_MAP: Record<string, IconType> =
+  Object.fromEntries(
+    BRAND_SKILL_ICONS.map((item) => [item.name, item.icon])
+  ) as Record<string, IconType>;
 
 const SKILL_ICON_MAP: Record<string, LucideIcon> = Object.fromEntries(
   SKILL_ICONS.map((item) => [item.name, item.icon])
 ) as Record<string, LucideIcon>;
 
-function SkillIcon({ name, size = 16 }: { name?: string | null; size?: number }) {
-  const Icon = (name && SKILL_ICON_MAP[name]) || Code2;
-  return <Icon size={size} aria-hidden="true" />;
+function SkillIcon({
+  name,
+  size = 16,
+}: {
+  name?: string | null;
+  size?: number;
+}) {
+  const BrandIcon = name ? BRAND_SKILL_ICON_MAP[name] : undefined;
+
+  if (BrandIcon) {
+    return <BrandIcon size={size} aria-hidden="true" />;
+  }
+
+  const LegacyIcon = (name && SKILL_ICON_MAP[name]) || Code2;
+
+  return <LegacyIcon size={size} aria-hidden="true" />;
 }
 
 function CategoryIcon({ name, size = 20 }: { name?: string | null; size?: number }) {
@@ -647,11 +719,11 @@ export default function AdminSkillsPage() {
 
               <div>
                 <h1 className="text-3xl font-bold tracking-tight">
-                  Skills
+                  Tech Stack
                 </h1>
 
                 <p className="mt-1 text-sm text-slate-400">
-                  Manage categories and skills shown on your portfolio.
+                  Manage the technologies, programming languages, frameworks, databases and tools used in your projects.
                 </p>
               </div>
             </div>
@@ -691,7 +763,7 @@ export default function AdminSkillsPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-200 disabled:opacity-50"
             >
               <Plus size={17} />
-              Add Skill
+              Add Technology
             </button>
           </div>
         </header>
@@ -706,14 +778,14 @@ export default function AdminSkillsPage() {
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-            <p className="text-sm text-slate-400">Total Skills</p>
+            <p className="text-sm text-slate-400">Total Technologies</p>
             <p className="mt-2 text-3xl font-bold">
               {totalSkills}
             </p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-            <p className="text-sm text-slate-400">Visible Skills</p>
+            <p className="text-sm text-slate-400">Visible Technologies</p>
             <p className="mt-2 text-3xl font-bold text-emerald-300">
               {visibleSkills}
             </p>
@@ -966,42 +1038,68 @@ export default function AdminSkillsPage() {
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="skill-icon"
-                    className="mb-2 block text-sm text-slate-300"
-                  >
-                    Skill icon
-                  </label>
+                  <div>
+                    <label className="mb-3 block text-sm text-slate-300">
+                      Technology logo
+                    </label>
 
-                  <div className="mb-3 flex items-center gap-3 rounded-xl border border-white/10 bg-slate-950/50 p-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
-                      <SkillIcon name={skillForm.icon_name} size={22} />
-                    </span>
-                    <div>
-                      <p className="text-sm font-medium text-white">
-                        {SKILL_ICONS.find((item) => item.name === skillForm.icon_name)?.label ?? "Code"}
-                      </p>
-                      <p className="text-xs text-slate-500">Preview</p>
+                    <div className="mb-4 flex items-center gap-3 rounded-xl border border-cyan-400/20 bg-slate-950/50 p-4">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
+                        <SkillIcon name={skillForm.icon_name} size={26} />
+                      </span>
+
+                      <div>
+                        <p className="text-sm font-semibold text-white">
+                          {BRAND_SKILL_ICONS.find(
+                            (item) => item.name === skillForm.icon_name
+                          )?.label ??
+                            SKILL_ICONS.find(
+                              (item) => item.name === skillForm.icon_name
+                            )?.label ??
+                            "Code"}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          Selected technology icon
+                        </p>
+                      </div>
                     </div>
-                  </div>
 
-                  <select
-                    id="skill-icon"
-                    value={skillForm.icon_name}
-                    onChange={(event) =>
-                      setSkillForm((current) => ({
-                        ...current,
-                        icon_name: event.target.value,
-                      }))
-                    }
-                    className={inputClass}
-                  >
-                    {SKILL_ICONS.map((item) => (
-                      <option key={item.name} value={item.name}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                      {BRAND_SKILL_ICONS.map((item) => {
+                        const Icon = item.icon;
+                        const selected = skillForm.icon_name === item.name;
+
+                        return (
+                          <button
+                            key={item.name}
+                            type="button"
+                            title={item.label}
+                            aria-label={`Select ${item.label} icon`}
+                            aria-pressed={selected}
+                            onClick={() =>
+                              setSkillForm((current) => ({
+                                ...current,
+                                icon_name: item.name,
+                              }))
+                            }
+                            className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border p-3 transition ${selected
+                              ? "border-cyan-300 bg-cyan-300/10 text-cyan-300"
+                              : "border-white/10 bg-slate-950/50 text-slate-400 hover:border-cyan-400/40 hover:text-white"
+                              }`}
+                          >
+                            <Icon size={24} aria-hidden="true" />
+                            <span className="max-w-full text-center text-[11px]">
+                              {item.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <p className="mt-3 text-xs text-slate-500">
+                      Choose the official logo that represents this technology.
+                    </p>
+                  </div>
                 </div>
 
                 <label className="flex items-center gap-3 text-sm text-slate-300">
@@ -1057,7 +1155,7 @@ export default function AdminSkillsPage() {
         {/* Categories list */}
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-xl font-semibold">
-            All Skill Categories
+            All Tech Stack Categories
           </h2>
 
           <button
@@ -1089,11 +1187,11 @@ export default function AdminSkillsPage() {
             />
 
             <h3 className="text-lg font-semibold">
-              No skill categories yet
+              No tech stack categories yet
             </h3>
 
             <p className="mt-2 text-sm text-slate-400">
-              Create a category first, then add skills to it.
+              Create a category first, then add technologies to it.
             </p>
           </div>
         ) : (
@@ -1289,7 +1387,7 @@ export default function AdminSkillsPage() {
         )}
 
         <footer className="mt-12 border-t border-white/10 pt-5 text-center text-xs text-slate-500">
-          Portfolio Admin · Skills Management
+          Portfolio Admin · Tech Stack Management
         </footer>
       </div>
     </main>

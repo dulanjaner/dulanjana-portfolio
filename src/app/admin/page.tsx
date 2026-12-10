@@ -7,12 +7,12 @@ import {
     GraduationCap,
     BriefcaseBusiness,
     Code2,
-    Trophy,
     Settings2,
     ExternalLink,
     LogOut,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getPortfolioData } from "@/lib/portfolio-data";
 
 const dashboardItems = [
     {
@@ -28,8 +28,8 @@ const dashboardItems = [
         icon: FolderKanban,
     },
     {
-        title: "Skills",
-        description: "Manage skill categories and individual skills.",
+        title: "Tech Stack",
+        description: "Manage programming languages, frameworks, databases and development tools.",
         href: "/admin/skills",
         icon: Code2,
     },
@@ -45,12 +45,7 @@ const dashboardItems = [
         href: "/admin/experience",
         icon: BriefcaseBusiness,
     },
-    {
-        title: "Achievements",
-        description: "Manage awards and other achievements.",
-        href: "/admin/achievements",
-        icon: Trophy,
-    },
+
     {
         title: "Section Settings",
         description: "Manage portfolio section visibility and display order.",

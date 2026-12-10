@@ -706,7 +706,7 @@ export default function ExperienceManagementPage() {
                                         Choose an icon that represents this certificate.
                                     </p>
                                 </div>
-                                <div><label className={labelClass}>Certificate Description *</label><textarea required rows={5} value={certificateForm.subtitle_desc} onChange={(e) => setCertificateForm({ ...certificateForm, subtitle_desc: e.target.value })} className={inputClass} placeholder="Describe what this certificate covers, the knowledge gained, and relevant skills..." /><p className="mt-2 text-xs text-slate-500">This description is stored in your existing subtitle_desc database field.</p></div>
+                                <div><label className={labelClass}>Certificate Description *</label><textarea required rows={5} value={certificateForm.subtitle_desc} onChange={(e) => setCertificateForm({ ...certificateForm, subtitle_desc: e.target.value })} className={inputClass} placeholder="Describe what this certificate covers, the knowledge gained and relevant skills..." /><p className="mt-2 text-xs text-slate-500">This description is stored in your existing subtitle_desc database field.</p></div>
                                 <div>
                                     <label className={labelClass}>Certificate Image {editingId ? "(optional when keeping the current image)" : "*"}</label>
                                     <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageChange} className="block w-full text-sm text-slate-400 file:mr-4 file:rounded-lg file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-white hover:file:bg-white/20" />

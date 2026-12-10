@@ -1,7 +1,31 @@
 
 "use client";
+import {
+  SiReact,
+  SiNextdotjs,
+  SiTypescript,
+  SiJavascript,
+  SiHtml5,
+  SiTailwindcss,
+  SiNodedotjs,
+  SiExpress,
+  SiPython,
+  SiPostgresql,
+  SiMysql,
+  SiCss,
+  SiOpenjdk,
+  SiMongodb,
+  SiSupabase,
+  SiDocker,
+  SiLinux,
+  SiGit,
+  SiGithub,
+  SiPostman,
+  SiSelenium,
+  SiFigma,
+} from "react-icons/si";
 
-import { useEffect, useState } from "react";
+import type { IconType } from "react-icons";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Code2,
@@ -30,18 +54,41 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { createClient } from "@/lib/supabase/client";
 import type { SkillCategory, SkillItem } from "@/types/database";
 
 type CategoryWithIcon = SkillCategory & {
   icon_name?: string;
-  skills: SkillWithIcon[];
+  skills: SkillItem[];
 };
 
 type SkillWithIcon = SkillItem & {
   icon_name?: string;
 };
 
+const BRAND_ICON_MAP: Record<string, IconType> = {
+  SiReact,
+  SiNextdotjs,
+  SiTypescript,
+  SiJavascript,
+  SiHtml5,
+  SiCss,
+  SiTailwindcss,
+  SiNodedotjs,
+  SiExpress,
+  SiOpenjdk,
+  SiPython,
+  SiPostgresql,
+  SiMysql,
+  SiMongodb,
+  SiSupabase,
+  SiDocker,
+  SiLinux,
+  SiGit,
+  SiGithub,
+  SiPostman,
+  SiSelenium,
+  SiFigma,
+};
 const ICON_MAP: Record<string, LucideIcon> = {
   Code2,
   Smartphone,
@@ -68,69 +115,33 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Settings,
 };
 
-function getIcon(iconName?: string): LucideIcon {
+function getBrandIcon(iconName?: string): IconType | null {
+  if (!iconName) return null;
+  return BRAND_ICON_MAP[iconName] ?? null;
+}
+function getCategoryIcon(iconName?: string): LucideIcon {
   if (!iconName) return Code2;
-  return ICON_MAP[iconName] ?? Code2;
+  return ICON_MAP[iconName] ?? Layers3;
 }
 
-export default function Skills() {
+export default function Skills({
+  categories,
+}: {
+  categories: SkillCategory[];
+}) {
   const reduceMotion = useReducedMotion();
 
-  const [categories, setCategories] = useState<CategoryWithIcon[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadSkills() {
-      try {
-        const supabase = createClient();
-
-        const { data, error } = await supabase
-          .from("skill_categories")
-          .select("*, skills(*)")
-          .eq("is_visible", true)
-          .order("display_order", { ascending: true });
-
-        if (error) throw error;
-
-        if (!active) return;
-
-        const result = ((data ?? []) as unknown as CategoryWithIcon[])
-          .map((category) => ({
-            ...category,
-            skills: (category.skills ?? [])
-              .filter((skill) => skill.is_visible)
-              .sort(
-                (a, b) => a.display_order - b.display_order
-              ),
-          }))
-          .filter((category) => category.skills.length > 0)
-          .sort(
-            (a, b) => a.display_order - b.display_order
-          );
-
-        setCategories(result);
-        setLoadError(false);
-      } catch (error) {
-        console.error("[Home Skills] Failed to load:", error);
-
-        if (active) {
-          setCategories([]);
-          setLoadError(true);
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void loadSkills();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const visibleCategories: CategoryWithIcon[] = categories
+    .map((category) => ({
+      ...category,
+      skills: (category.skills ?? [])
+        .filter((skill) => skill.is_visible)
+        .sort((a, b) => a.display_order - b.display_order),
+    }))
+    .filter(
+      (category) => category.is_visible && category.skills.length > 0
+    )
+    .sort((a, b) => a.display_order - b.display_order);
 
   const sectionVariants = {
     hidden: {
@@ -146,7 +157,6 @@ export default function Skills() {
       },
     },
   };
-
   return (
     <section
       id="skills"
@@ -171,7 +181,7 @@ export default function Skills() {
           </span>
 
           <h2 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
-            My <span className="gradient-text">Skills</span>
+            My <span className="gradient-text">Tech Stack</span>
           </h2>
 
           <p className="mt-2.5 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
@@ -180,22 +190,14 @@ export default function Skills() {
           </p>
         </motion.div>
 
-        {loading ? (
+        {visibleCategories.length === 0 ? (
           <p className="py-10 text-center text-sm text-slate-400">
-            Loading skills...
-          </p>
-        ) : loadError ? (
-          <p className="py-10 text-center text-sm text-red-300">
-            Unable to load skills. Please try again later.
-          </p>
-        ) : categories.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-400">
-            Skills will be added soon.
+            Technologies will be added soon.
           </p>
         ) : (
           <div className="divide-y divide-white/10 border-y border-white/10">
-            {categories.map((item, index) => {
-              const CategoryIcon = getIcon(item.icon_name);
+            {visibleCategories.map((item, index) => {
+              const CategoryIcon = getCategoryIcon(item.icon_name);
 
               return (
                 <motion.div
@@ -231,18 +233,29 @@ export default function Skills() {
 
                   <ul className="flex flex-wrap gap-2">
                     {item.skills.map((skill) => {
-                      const SkillIcon = getIcon(skill.icon_name);
+                      const BrandIcon = getBrandIcon(skill.icon_name);
+                      const LegacyIcon =
+                        ICON_MAP[skill.icon_name ?? ""] ?? Code2;
 
                       return (
                         <li
                           key={skill.id}
                           className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.035] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors duration-200 hover:border-cyan-400/40 hover:bg-cyan-400/[0.08] hover:text-cyan-200 sm:px-3.5 sm:py-2 sm:text-sm"
                         >
-                          <SkillIcon
-                            size={14}
-                            className="shrink-0 text-cyan-300"
-                            aria-hidden="true"
-                          />
+                          {BrandIcon ? (
+                            <BrandIcon
+                              size={15}
+                              className="shrink-0"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <LegacyIcon
+                              size={15}
+                              className="shrink-0 text-cyan-300"
+                              aria-hidden="true"
+                            />
+                          )}
+
                           {skill.name}
                         </li>
                       );
@@ -261,7 +274,7 @@ export default function Skills() {
 
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-gray-400">
             I continue to develop my technical knowledge through university
-            projects, practical assignments, and independent learning.
+            projects, practical assignments and independent learning.
           </p>
         </div>
       </div>

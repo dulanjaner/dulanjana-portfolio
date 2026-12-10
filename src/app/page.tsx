@@ -1,4 +1,6 @@
 
+import type { ReactNode } from "react";
+
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
@@ -17,29 +19,53 @@ export const revalidate = 0;
 export default async function Home() {
   const portfolioData = await getPortfolioData();
 
+  // Map supported section keys to their existing components.
+  const sectionComponents: Record<string, ReactNode> = {
+    hero: (
+      <Hero
+        profile={portfolioData.profile}
+        socialLinks={portfolioData.socialLinks}
+      />
+    ),
+    about: <About profile={portfolioData.profile} />,
+    skills: <Skills categories={portfolioData.skills} />,
+    projects: <Projects items={portfolioData.projects} preview />,
+    experience: (
+      <Experience
+        items={portfolioData.experience}
+        certificates={portfolioData.certificates}
+      />
+    ),
+    education: <Education items={portfolioData.education} />,
+    contact: <Contact />,
+  };
+
+  // Display only visible, supported sections in admin-configured order.
+  const visibleSections = [...portfolioData.sections]
+    .filter(
+      (section) =>
+        section.is_visible &&
+        Object.prototype.hasOwnProperty.call(
+          sectionComponents,
+          section.section_key
+        )
+    )
+    .sort((a, b) => a.display_order - b.display_order);
+
   return (
     <>
       <ParticleBackground />
       <div id="top" />
 
       <ScrollIndicator />
-      <Navbar />
+<Navbar sections={portfolioData.sections} />
 
       <main>
-        <Hero
-          profile={portfolioData.profile}
-          socialLinks={portfolioData.socialLinks}
-        />
-
-        <About profile={portfolioData.profile} />
-        <Skills />
-        <Projects preview />
-        <Experience
-          items={portfolioData.experience}
-          certificates={portfolioData.certificates}
-        />
-        <Education items={portfolioData.education} />
-        <Contact />
+        {visibleSections.map((section) => (
+          <div key={section.section_key}>
+            {sectionComponents[section.section_key]}
+          </div>
+        ))}
       </main>
 
       <Footer />

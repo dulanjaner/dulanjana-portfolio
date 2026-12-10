@@ -94,6 +94,7 @@ export interface CertificateItem {
 export interface SkillCategory {
   id: string;
   name: string;
+  icon_name?: string;
   display_order: number;
   is_visible: boolean;
   skills?: SkillItem[];
@@ -158,3 +159,4 @@ export interface PortfolioData {
   sections: SectionConfig[];
   source: "supabase" | "fallback";
 }
+

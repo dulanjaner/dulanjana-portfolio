@@ -6,7 +6,11 @@ import { motion } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { createClient } from "@/lib/supabase/client";
-import type { SkillCategory, SkillItem } from "@/types/database";
+import type {
+    SkillCategory,
+    SkillItem,
+    SectionConfig,
+} from "@/types/database";
 
 const fallbackCategories: SkillCategory[] = [
     {
@@ -26,7 +30,10 @@ const fallbackCategories: SkillCategory[] = [
 export default function SkillsPage() {
     const [categories, setCategories] =
         useState<SkillCategory[]>(fallbackCategories);
+
     const [loading, setLoading] = useState(true);
+
+    const [sections, setSections] = useState<SectionConfig[]>([]);
 
     useEffect(() => {
         let active = true;
@@ -34,6 +41,16 @@ export default function SkillsPage() {
         async function loadSkills() {
             try {
                 const supabase = createClient();
+                const { data: sectionData, error: sectionError } = await supabase
+                    .from("section_configs")
+                    .select("*")
+                    .order("display_order", { ascending: true });
+
+                if (sectionError) {
+                    console.error("Failed to load section configurations:", sectionError);
+                } else if (active) {
+                    setSections((sectionData ?? []) as SectionConfig[]);
+                }
 
                 const { data, error } = await supabase
                     .from("skill_categories")
@@ -74,7 +91,7 @@ export default function SkillsPage() {
 
     return (
         <>
-            <Navbar />
+            <Navbar sections={sections} />
 
             <main className="min-h-screen bg-[#030b22] px-6 pb-24 pt-32 text-white">
                 <div className="mx-auto max-w-6xl">
@@ -96,7 +113,7 @@ export default function SkillsPage() {
                         </h1>
 
                         <p className="mt-4 max-w-2xl leading-relaxed text-gray-400">
-                            Explore the technologies, programming languages, databases, and
+                            Explore the technologies, programming languages, databases and
                             tools I develop my skills in through university projects and
                             practical experience.
                         </p>
@@ -145,7 +162,7 @@ export default function SkillsPage() {
 
                         <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-gray-400">
                             I continue to develop my technical knowledge through university
-                            projects, practical assignments, and independent learning.
+                            projects, practical assignments and independent learning.
                         </p>
                     </div>
                 </div>

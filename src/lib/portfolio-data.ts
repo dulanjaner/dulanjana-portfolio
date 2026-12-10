@@ -112,29 +112,56 @@ export async function getPortfolioData(): Promise<PortfolioData & { errorDetails
 
     const hasCriticalError = errors.length > 0;
 
+
+
     return {
-      profile: profileRes.data || fallbackProfile,
-      socialLinks: socialRes.data && socialRes.data.length > 0 ? socialRes.data : fallbackSocialLinks,
+      profile: profileRes.error
+        ? fallbackProfile
+        : profileRes.data ?? fallbackProfile,
+
+      socialLinks: socialRes.error
+        ? fallbackSocialLinks
+        : socialRes.data ?? [],
+
       education: educationRes.error
         ? fallbackEducation
         : educationRes.data ?? [],
+
       experience: experienceRes.error
         ? fallbackExperience
         : experienceRes.data ?? [],
-      projects: projectsRes.data && projectsRes.data.length > 0 ? projectsRes.data : fallbackProjects,
+
+      projects: projectsRes.error
+        ? fallbackProjects
+        : projectsRes.data ?? [],
+
       certificates: certificatesRes.error
         ? fallbackCertificates
         : certificatesRes.data ?? [],
-      skills: skillsRes.data && skillsRes.data.length > 0 ? skillsRes.data : fallbackSkillCategories,
-      achievements:
-        achievementsRes.data && achievementsRes.data.length > 0 ? achievementsRes.data : fallbackAchievements,
-      sections: sectionsRes.data && sectionsRes.data.length > 0 ? sectionsRes.data : fallbackSections,
+
+      skills: skillsRes.error
+        ? fallbackSkillCategories
+        : skillsRes.data ?? [],
+
+      achievements: achievementsRes.error
+        ? fallbackAchievements
+        : achievementsRes.data ?? [],
+
+      sections: sectionsRes.error
+        ? fallbackSections
+        : sectionsRes.data ?? [],
+
       source: hasCriticalError ? "fallback" : "supabase",
       errorDetails: errors.length > 0 ? errors : undefined,
     };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
-    console.error("[PortfolioData] Unexpected error during Supabase query execution:", errorMsg);
+
+    console.error(
+      "[PortfolioData] Unexpected error during Supabase query execution:",
+      errorMsg
+    );
+
     return {
       ...fallbackPortfolioData,
       source: "fallback",

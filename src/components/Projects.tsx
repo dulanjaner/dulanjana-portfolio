@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useEffect, useState } from "react"; import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ExternalLink,
@@ -22,7 +21,6 @@ import {
   Cpu,
 } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
-import { createClient } from "@/lib/supabase/client";
 import type { ProjectItem } from "@/types/database";
 
 const PROJECT_ICON_MAP = {
@@ -57,42 +55,18 @@ function toDisplayProject(row: ProjectItem) {
   };
 }
 
-export default function Projects({ preview = false }: { preview?: boolean }) {
-  const [projects, setProjects] = useState<ReturnType<typeof toDisplayProject>[]>([]);
-  const [selectedProject, setSelectedProject] = useState<ReturnType<typeof toDisplayProject> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+export default function Projects({
+  items,
+  preview = false,
+}: {
+  items: ProjectItem[];
+  preview?: boolean;
+}) {
 
-  useEffect(() => {
-    let active = true;
-    async function loadProjects() {
-      setLoading(true);
-      setLoadError(null);
-      const supabase = createClient();
-      if (!supabase) {
-        const message = "Supabase is not configured. Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.";
-        console.error(`[Public Projects] ${message}`);
-        if (active) { setLoadError(message); setLoading(false); }
-        return;
-      }
-      const { data, error } = await supabase
-        .from("projects")
-        .select("id,title,tech_summary,short_description,full_description,icon,cover_image_url,challenges,architecture,tags,github_url,live_url,display_order,is_visible,created_at,updated_at")
-        .eq("is_visible", true)
-        .order("display_order", { ascending: true });
-      if (error) {
-        console.error("[Public Projects] Failed to load projects from Supabase:", error);
-        if (active) { setLoadError("Projects could not be loaded right now. Please try refreshing the page."); setLoading(false); }
-        return;
-      }
-      if (active) {
-        setProjects((data ?? []).map((row) => toDisplayProject(row as ProjectItem)));
-        setLoading(false);
-      }
-    }
-    void loadProjects();
-    return () => { active = false; };
-  }, []);
+  const projects = items.map((row) => toDisplayProject(row));
+
+  const [selectedProject, setSelectedProject] =
+    useState<ReturnType<typeof toDisplayProject> | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setSelectedProject(null); };
@@ -116,14 +90,16 @@ export default function Projects({ preview = false }: { preview?: boolean }) {
           <p className="text-xs uppercase tracking-[0.25em] text-sky-400 font-semibold mb-2">Selected Works</p>
           <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} viewport={{ once: true }} className="text-3xl md:text-4xl font-bold leading-tight">Featured Projects</motion.h2>
         </div>
-        <p className="text-gray-400 text-sm max-w-md">Explore projects, technologies, technical challenges, architecture, and source code.</p>
+        <p className="text-gray-400 text-sm max-w-md">Explore projects, technologies, technical challenges, architecture and source code.</p>
       </div>
 
-      {loading && <p className="py-12 text-center text-gray-400" role="status">Loading projects…</p>}
-      {!loading && loadError && <div role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-200">{loadError}</div>}
-      {!loading && !loadError && projects.length === 0 && <div className="rounded-2xl border border-white/10 bg-white/5 p-10 text-center text-gray-400">No public projects have been added yet.</div>}
+      {projects.length === 0 && (
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-10 text-center text-gray-400">
+          No public projects have been added yet.
+        </div>
+      )}
 
-      {!loading && !loadError && visibleProjects.length > 0 && (
+      {visibleProjects.length > 0 && (
         <motion.div variants={containerVariants} initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {visibleProjects.map((project) => (
 

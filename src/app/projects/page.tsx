@@ -1,17 +1,15 @@
-"use client";
 
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import Projects from "@/components/Projects";
+import { getPortfolioData } from "@/lib/portfolio-data";
 
-export default function AllProjectsPage() {
-    return (
-        <main className="min-h-screen bg-slate-950 text-white">
-            <Navbar />
-            <div className="pt-20">
-                <Projects />
-            </div>
-            <Footer />
-        </main>
-    );
+export const revalidate = 0;
+
+export default async function ProjectsPage() {
+  const portfolioData = await getPortfolioData();
+
+  return (
+    <main>
+      <Projects items={portfolioData.projects} />
+    </main>
+  );
 }
