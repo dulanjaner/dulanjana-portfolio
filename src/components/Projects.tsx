@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react"; import Image from "next/image";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ExternalLink,
@@ -234,7 +235,9 @@ export default function Projects({
                     {selectedProject.tech}
                   </p>
                 </div>
-              </div>              <div className="flex flex-wrap gap-2 mb-6">{selectedProject.tags.map((tag) => <span key={tag} className="px-3 py-1 bg-sky-500/10 border border-sky-400/20 text-sky-300 rounded-full text-xs font-medium">{tag}</span>)}</div>
+              </div>
+
+              <div className="flex flex-wrap gap-2 mb-6">{selectedProject.tags.map((tag) => <span key={tag} className="px-3 py-1 bg-sky-500/10 border border-sky-400/20 text-sky-300 rounded-full text-xs font-medium">{tag}</span>)}</div>
               <div className="space-y-6 text-sm text-gray-300"><div><h4 className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2 flex items-center gap-2"><Code2 className="w-4 h-4 text-sky-400" /> Overview & Purpose</h4><p className="leading-relaxed text-gray-200 bg-white/5 p-4 rounded-xl border border-white/5">{selectedProject.fullDescription}</p></div>
                 {selectedProject.challenges.length > 0 && <div><h4 className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2 flex items-center gap-2"><AlertCircle className="w-4 h-4 text-amber-400" /> Key Technical Challenges</h4><ul className="grid gap-2 bg-white/5 p-4 rounded-xl border border-white/5">{selectedProject.challenges.map((challenge, index) => <li key={`${index}-${challenge}`} className="flex items-start gap-2.5 text-gray-300"><span className="h-1.5 w-1.5 rounded-full bg-sky-400 mt-2 shrink-0" /><span className="leading-relaxed">{challenge}</span></li>)}</ul></div>}
                 {selectedProject.architecture && <div><h4 className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2 flex items-center gap-2"><Layers className="w-4 h-4 text-indigo-400" /> System Architecture & Tools</h4><p className="leading-relaxed text-gray-300 bg-white/5 p-4 rounded-xl border border-white/5">{selectedProject.architecture}</p></div>}</div>

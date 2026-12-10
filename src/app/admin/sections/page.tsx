@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -58,8 +57,6 @@ export default function AdminSectionsPage() {
         JSON.stringify(sections) !== JSON.stringify(originalSections);
 
     const loadSections = useCallback(async () => {
-        setError("");
-
         try {
             const supabase = createClient();
 
@@ -119,7 +116,19 @@ export default function AdminSectionsPage() {
     }, []);
 
     useEffect(() => {
-        void loadSections();
+        let active = true;
+
+        async function init() {
+            if (active) {
+                await loadSections();
+            }
+        }
+
+        void init();
+
+        return () => {
+            active = false;
+        };
     }, [loadSections]);
 
     function toggleVisibility(id: string) {

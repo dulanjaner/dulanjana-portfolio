@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react";
 
 import Navbar from "@/components/Navbar";
@@ -58,7 +57,7 @@ export default async function Home() {
       <div id="top" />
 
       <ScrollIndicator />
-<Navbar sections={portfolioData.sections} />
+      <Navbar sections={portfolioData.sections} />
 
       <main>
         {visibleSections.map((section) => (

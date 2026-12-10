@@ -1,4 +1,3 @@
-
 import Projects from "@/components/Projects";
 import { getPortfolioData } from "@/lib/portfolio-data";
 

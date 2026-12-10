@@ -12,7 +12,6 @@ import {
     LogOut,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getPortfolioData } from "@/lib/portfolio-data";
 
 const dashboardItems = [
     {

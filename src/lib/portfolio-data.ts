@@ -112,8 +112,6 @@ export async function getPortfolioData(): Promise<PortfolioData & { errorDetails
 
     const hasCriticalError = errors.length > 0;
 
-
-
     return {
       profile: profileRes.error
         ? fallbackProfile

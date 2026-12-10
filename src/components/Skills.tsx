@@ -1,4 +1,3 @@
-
 "use client";
 import {
   SiReact,
@@ -59,10 +58,6 @@ import type { SkillCategory, SkillItem } from "@/types/database";
 type CategoryWithIcon = SkillCategory & {
   icon_name?: string;
   skills: SkillItem[];
-};
-
-type SkillWithIcon = SkillItem & {
-  icon_name?: string;
 };
 
 const BRAND_ICON_MAP: Record<string, IconType> = {
