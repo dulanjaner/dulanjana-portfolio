@@ -116,48 +116,24 @@ section[id]>.section-container {
 }
 
 /* ---------------------------------------
-   LIQUID GLASS EFFECT
+   CARD SURFACE
    --------------------------------------- */
 
-.glass,
-.liquid-glass {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-top-color: rgba(255, 255, 255, 0.28);
-  border-left-color: rgba(255, 255, 255, 0.18);
-
-  background: linear-gradient(
-    135deg,
-    rgba(15, 23, 42, 0.72) 0%,
-    rgba(15, 23, 42, 0.52) 50%,
-    rgba(8, 14, 30, 0.68) 100%
-  );
-
-  box-shadow:
-    0 24px 60px rgba(2, 6, 23, 0.42),
-    0 4px 16px rgba(2, 6, 23, 0.24),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 0 20px 0 rgba(56, 189, 248, 0.035);
-
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
+.glass {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 20px 50px rgba(2, 6, 23, 0.4);
 
   transition:
     border-color 300ms ease,
-    background 300ms ease,
+    background-color 300ms ease,
     box-shadow 300ms ease,
     transform 300ms ease;
 }
 
-.glass:hover,
-.liquid-glass:hover {
-  border-color: rgba(125, 211, 252, 0.32);
-  border-top-color: rgba(186, 230, 253, 0.55);
-
-  box-shadow:
-    0 28px 70px rgba(2, 6, 23, 0.48),
-    0 6px 20px rgba(14, 165, 233, 0.08),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 0 28px 0 rgba(56, 189, 248, 0.06);
+.glass:hover {
+  border-color: rgba(125, 211, 252, 0.28);
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.48);
 }
 
 /* ---------------------------------------
@@ -218,17 +194,21 @@ section[id]>.section-container {
    --------------------------------------- */
 
 .profile-card {
+  border: 1px solid rgba(0, 205, 255, 0.22);
+  background: #071124;
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.52),
+    0 0 32px rgba(0, 176, 255, 0.1);
   transition:
     border-color 300ms ease,
     box-shadow 300ms ease;
 }
 
 .profile-card:hover {
-  border-color: rgba(125, 211, 252, 0.24);
-
+  border-color: rgba(0, 211, 255, 0.48);
   box-shadow:
-    0 28px 80px rgba(2, 6, 23, 0.42),
-    0 0 36px rgba(56, 189, 248, 0.06);
+    0 34px 78px rgba(0, 0, 0, 0.58),
+    0 0 38px rgba(0, 176, 255, 0.17);
 }
 
 .profile-image {
@@ -237,6 +217,26 @@ section[id]>.section-container {
 
 .profile-card:hover .profile-image {
   transform: scale(1.035);
+}
+
+.connect-link {
+  border: 1px solid rgba(93, 159, 220, 0.35);
+  background: rgba(9, 23, 47, 0.68);
+  color: #eaf5ff;
+  backdrop-filter: blur(12px);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.connect-link:hover {
+  border-color: rgba(0, 211, 255, 0.72);
+  background: rgba(8, 41, 72, 0.82);
+}
+
+.connect-link:focus-visible {
+  outline: 3px solid #08cfff;
+  outline-offset: 3px;
 }
 
 /* ---------------------------------------
@@ -463,12 +463,6 @@ section[id]>.section-container {
     width: 80vw;
     filter: blur(70px);
     opacity: 0.14;
-  }
-
-  .glass,
-  .liquid-glass {
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    backdrop-filter: blur(16px) saturate(160%);
   }
 }
 

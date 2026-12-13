@@ -9,6 +9,7 @@ import {
   LoaderCircle,
   Mail,
 } from "lucide-react";
+import { Turnstile } from "@marsidev/react-turnstile";
 
 type SubmitState = "idle" | "sending" | "sent" | "error";
 
@@ -23,6 +24,11 @@ export default function Contact() {
   });
 
   const [submitState, setSubmitState] = useState<SubmitState>("idle");
+
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileKey, setTurnstileKey] = useState(0);
+  const [website, setWebsite] = useState("");
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -41,6 +47,7 @@ export default function Contact() {
     }
   };
 
+
   const handleSubmit = async (
     e: React.FormEvent<HTMLFormElement>
   ) => {
@@ -58,36 +65,35 @@ export default function Contact() {
       return;
     }
 
+    if (!turnstileToken) {
+      setSubmitState("error");
+      return;
+    }
+
     setSubmitState("sending");
 
     try {
-      const response = await fetch(
-        "https://formsubmit.co/ajax/dulanjanakavinda252@gmail.com",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            name,
-            email,
-            topic,
-            message,
-            _subject: `Portfolio Contact: ${topic}`,
-            _captcha: "false",
-          }),
-        }
-      );
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          topic,
+          message,
+          turnstileToken,
+          website,
+        }),
+      });
 
       const result = await response.json();
 
-      if (
-        !response.ok ||
-        result.success === false ||
-        result.success === "false"
-      ) {
-        throw new Error("Unable to submit the message.");
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Unable to submit your message."
+        );
       }
 
       setSubmitState("sent");
@@ -98,11 +104,18 @@ export default function Contact() {
         topic: "",
         message: "",
       });
+
+      setWebsite("");
+      setTurnstileToken("");
+      setTurnstileKey((previous) => previous + 1);
     } catch (error) {
       console.error("Contact form submission failed:", error);
       setSubmitState("error");
+      setTurnstileToken("");
+      setTurnstileKey((previous) => previous + 1);
     }
   };
+
 
   const sectionVariants = {
     hidden: {
@@ -118,6 +131,7 @@ export default function Contact() {
       },
     },
   };
+
 
   return (
     <section
@@ -171,6 +185,23 @@ export default function Contact() {
           className="glass rounded-2xl border border-white/10 p-5 shadow-xl shadow-black/10 sm:rounded-3xl sm:p-7 lg:p-8"
         >
           <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Honeypot spam protection */}
+            <div
+              aria-hidden="true"
+              className="absolute -left-[9999px] h-px w-px overflow-hidden"
+            >
+              <label htmlFor="website">Website</label>
+              <input
+                id="company_website"
+                name="company_website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="new-password"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+              />
+            </div>
+
             {/* Name */}
             <div>
               <label
@@ -265,6 +296,26 @@ export default function Contact() {
               </p>
             </div>
 
+            {/* Cloudflare Turnstile */}
+            <div className="flex justify-center">
+              {siteKey ? (
+                <Turnstile
+                  key={turnstileKey}
+                  siteKey={siteKey}
+                  onSuccess={(token) => setTurnstileToken(token)}
+                  onExpire={() => setTurnstileToken("")}
+                  onError={() => setTurnstileToken("")}
+                  options={{
+                    theme: "dark",
+                  }}
+                />
+              ) : (
+                <p className="text-sm text-red-400">
+                  Security verification is unavailable.
+                </p>
+              )}
+            </div>
+
             {/* Success Message */}
             {submitState === "sent" && (
               <div
@@ -318,7 +369,7 @@ export default function Contact() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={submitState === "sending"}
+              disabled={submitState === "sending" || !turnstileToken || !siteKey}
               className="primary-button flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitState === "sending" ? (

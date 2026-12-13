@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Menu, X } from "lucide-react";
-import type { SectionConfig } from "@/types/database";
+import type { Profile, SectionConfig } from "@/types/database";
 
 const NAV_SECTION_MAP: Record<string, { label: string; id: string }> = {
   about: { label: "About", id: "about" },
@@ -10,13 +10,16 @@ const NAV_SECTION_MAP: Record<string, { label: string; id: string }> = {
   projects: { label: "Projects", id: "projects" },
   experience: { label: "Experience", id: "experience" },
   education: { label: "Education", id: "education" },
+  achievements: { label: "Achievements", id: "achievements" },
   contact: { label: "Contact", id: "contact" },
 };
 
 export default function Navbar({
   sections,
+  profile,
 }: {
   sections: SectionConfig[];
+  profile: Profile;
 }) {
   const [activeSection, setActiveSection] = useState("top");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -145,16 +148,19 @@ export default function Navbar({
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-4 pt-3 sm:px-6">
-      <nav className="liquid-glass mx-auto flex max-w-5xl items-center justify-between rounded-2xl px-4 py-2.5 sm:px-5">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950/90 px-5 py-2.5 shadow-lg shadow-black/25 sm:px-6">
         <button
           type="button"
           onClick={() => navigateToSection("top")}
-          className="shrink-0 text-left text-xs font-extrabold tracking-tight text-white sm:text-sm"
+          className="shrink-0 whitespace-nowrap text-left text-xs font-extrabold tracking-tight text-white sm:text-sm"
         >
-          DULANJANA <span className="text-sky-400">KUMARASINGHE</span>
+          {profile.first_name.toUpperCase()}{" "}
+          <span className="text-sky-400">
+            {profile.last_name.toUpperCase()}
+          </span>
         </button>
 
-        <div className="hidden items-center gap-0.5 md:flex">
+        <div className="hidden items-center gap-1 md:flex">
           {navItems.map((item) => {
             const isActive = activeSection === item.id;
 
@@ -164,7 +170,7 @@ export default function Navbar({
                 type="button"
                 onClick={() => navigateToSection(item.id)}
                 aria-current={isActive ? "location" : undefined}
-                className={`relative rounded-xl px-3 py-1.5 text-xs font-medium transition-colors duration-200 sm:text-sm ${
+                className={`relative whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-medium transition-colors duration-200 sm:text-sm ${
                   isActive
                     ? "bg-sky-400/10 text-sky-300"
                     : "text-slate-300 hover:bg-white/5 hover:text-white"
@@ -194,7 +200,7 @@ export default function Navbar({
       </nav>
 
       {mobileMenuOpen && (
-        <div className="liquid-glass mx-auto mt-2 max-w-5xl rounded-2xl p-3 md:hidden">
+        <div className="mx-auto mt-2 max-w-6xl rounded-2xl border border-white/10 bg-slate-950/95 p-3 shadow-xl md:hidden">
           <div className="flex flex-col gap-1">
             {navItems.map((item) => (
               <button

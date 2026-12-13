@@ -3,16 +3,15 @@
 import { useState } from "react";
 import type { CertificateItem, ExperienceItem } from "@/types/database";
 import Image from "next/image";
-import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   BriefcaseBusiness,
   Award,
   ExternalLink,
-  ArrowRight,
 } from "lucide-react";
 import CertificateIcon from "@/components/CertificateIcon";
 import CertificateModal from "@/components/CertificateModal";
+import ViewAllLink from "@/components/ViewAllLink";
 
 interface ExperienceProps {
   items: ExperienceItem[];
@@ -173,32 +172,20 @@ export default function Experience({
 
           {/* Certifications */}
           <motion.div variants={itemVariants} id="certificates" className="scroll-mt-24">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <div className="mb-2.5 flex items-center gap-2.5">
-                  <div className="icon-box !h-9 !w-9 !rounded-xl">
-                    <Award size={18} aria-hidden="true" />
-                  </div>
-
-                  <h3 className="text-lg font-semibold text-white sm:text-xl">
-                    Certifications
-                  </h3>
+            <div className="mb-4">
+              <div className="mb-2.5 flex items-center gap-2.5">
+                <div className="icon-box !h-9 !w-9 !rounded-xl">
+                  <Award size={18} aria-hidden="true" />
                 </div>
 
-                <p className="max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
-                  Technical courses and professional learning achievements.
-                </p>
+                <h3 className="text-lg font-semibold text-white sm:text-xl">
+                  Certifications
+                </h3>
               </div>
 
-              {certificates.length > 3 && (
-                <Link
-                  href="/certificates"
-                  className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-400/5 px-4 py-2.5 text-sm font-semibold text-cyan-300 transition-colors duration-300 hover:border-cyan-300 hover:bg-cyan-400/10 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-                >
-                  View All Certificates
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              )}
+              <p className="max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
+                Technical courses and professional learning achievements.
+              </p>
             </div>
 
             {/* Certificate cards */}
@@ -209,7 +196,8 @@ export default function Experience({
               viewport={{ once: true, amount: 0.08 }}
               className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {certificates.slice(0, 3).map((cert) => (<motion.button
+              {certificates.slice(0, 3).map((cert) => (
+                <motion.button
                 key={cert.id}
                 type="button"
                 variants={itemVariants}
@@ -259,6 +247,10 @@ export default function Experience({
               </motion.button>
               ))}
             </motion.div>
+
+            {certificates.length > 3 && (
+              <ViewAllLink href="/certificates" label="View All Certificates" />
+            )}
           </motion.div>
         </motion.div>
       </div>

@@ -33,6 +33,10 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import {
+    cleanupStorageUrls,
+    getStorageCleanupWarning,
+} from "@/lib/supabase/storage-cleanup";
 import type { EducationItem } from "@/types/database";
 
 type EducationLevel = "university" | "secondary" | "other";
@@ -301,6 +305,7 @@ export default function EducationAdminPage() {
 
         setSaving(true);
 
+        let uploadedLogoUrl: string | null = null;
         try {
             const supabase = createClient();
 
@@ -325,6 +330,7 @@ export default function EducationAdminPage() {
             }
 
             const finalLogoUrl = await uploadEducationLogo();
+            if (selectedImage) uploadedLogoUrl = finalLogoUrl;
 
             const existingItem = items.find((item) => item.id === editingId);
 
@@ -341,14 +347,28 @@ export default function EducationAdminPage() {
             };
 
             if (editingId) {
-                const { error: updateError } = await supabase
+                const { data: updatedItem, error: updateError } = await supabase
                     .from("education")
                     .update(payload)
-                    .eq("id", editingId);
+                    .eq("id", editingId)
+                    .select("id")
+                    .maybeSingle();
 
                 if (updateError) throw updateError;
 
-                setSuccess("Education record updated successfully.");
+                if (!updatedItem) throw new Error("Education record was not updated.");
+                uploadedLogoUrl = null;
+                const cleanup = await cleanupStorageUrls(supabase, [
+                    existingItem?.logo_url !== finalLogoUrl
+                        ? existingItem?.logo_url
+                        : null,
+                ]);
+                const cleanupWarning = getStorageCleanupWarning(cleanup);
+                setSuccess(
+                    cleanupWarning
+                        ? `Education record updated. ${cleanupWarning}`
+                        : "Education record updated successfully."
+                );
             } else {
                 const { error: insertError } = await supabase
                     .from("education")
@@ -356,6 +376,7 @@ export default function EducationAdminPage() {
 
                 if (insertError) throw insertError;
 
+                uploadedLogoUrl = null;
                 setSuccess("Education record added successfully.");
             }
 
@@ -363,11 +384,18 @@ export default function EducationAdminPage() {
             await loadEducation();
         } catch (err) {
             console.error("[Admin Education] Save failed:", err);
-            setError(
+            let message =
                 err instanceof Error
                     ? err.message
-                    : "Unable to save the education record."
-            );
+                    : "Unable to save the education record.";
+            if (uploadedLogoUrl) {
+                const cleanup = await cleanupStorageUrls(createClient(), [uploadedLogoUrl]);
+                const cleanupWarning = getStorageCleanupWarning(cleanup);
+                if (cleanupWarning) {
+                    message += ` The new upload could not be removed. ${cleanupWarning}`;
+                }
+            }
+            setError(message);
         } finally {
             setSaving(false);
         }
@@ -481,15 +509,25 @@ export default function EducationAdminPage() {
                 throw new Error("You are not authorized to delete education records.");
             }
 
-            const { error: deleteError } = await supabase
+            const { data: deletedItem, error: deleteError } = await supabase
                 .from("education")
                 .delete()
-                .eq("id", item.id);
+                .eq("id", item.id)
+                .select("id")
+                .maybeSingle();
 
             if (deleteError) throw deleteError;
+            if (!deletedItem) throw new Error("Education record was not deleted.");
+
+            const cleanup = await cleanupStorageUrls(supabase, [item.logo_url]);
+            const cleanupWarning = getStorageCleanupWarning(cleanup);
 
             setItems((current) => current.filter((entry) => entry.id !== item.id));
-            setSuccess("Education record deleted successfully.");
+            setSuccess(
+                cleanupWarning
+                    ? `Education record deleted. ${cleanupWarning}`
+                    : "Education record deleted successfully."
+            );
         } catch (err) {
             console.error("[Admin Education] Delete failed:", err);
             setError(

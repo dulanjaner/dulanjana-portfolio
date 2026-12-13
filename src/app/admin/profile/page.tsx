@@ -24,6 +24,10 @@ import {
     GripVertical,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import {
+    cleanupStorageUrls,
+    getStorageCleanupWarning,
+} from "@/lib/supabase/storage-cleanup";
 import type { SocialLink } from "@/types/database";
 import {
     FaEnvelope,
@@ -657,6 +661,7 @@ export default function AdminProfilePage() {
         setError("");
         setSuccess("");
 
+        let uploadedAvatarUrl: string | null = null;
         try {
             // Recheck the current administrator before saving.
             const {
@@ -680,6 +685,7 @@ export default function AdminProfilePage() {
 
             // Upload the selected image, if there is one.
             const finalAvatarUrl = await uploadProfileImage();
+            if (selectedFile) uploadedAvatarUrl = finalAvatarUrl;
 
             const payload = {
                 full_name: form.full_name.trim(),
@@ -712,6 +718,17 @@ export default function AdminProfilePage() {
                 );
             }
 
+            uploadedAvatarUrl = null;
+            const cleanup = await cleanupStorageUrls(supabase, [
+                profile.avatar_url !== payload.avatar_url
+                    ? profile.avatar_url
+                    : null,
+                profile.resume_url !== payload.resume_url
+                    ? profile.resume_url
+                    : null,
+            ]);
+            const cleanupWarning = getStorageCleanupWarning(cleanup);
+
             setProfile(data as Profile);
 
             setForm({
@@ -730,17 +747,26 @@ export default function AdminProfilePage() {
             setPreviewUrl("");
 
             setSuccess(
-                "Profile updated successfully!"
+                cleanupWarning
+                    ? `Profile updated successfully. ${cleanupWarning}`
+                    : "Profile updated successfully!"
             );
 
         } catch (err) {
             console.error("[Admin Profile] Save failed:", err);
 
-            setError(
+            let message =
                 err instanceof Error
                     ? err.message
-                    : "Unable to save profile. Please try again."
-            );
+                    : "Unable to save profile. Please try again.";
+            if (uploadedAvatarUrl) {
+                const cleanup = await cleanupStorageUrls(supabase, [uploadedAvatarUrl]);
+                const cleanupWarning = getStorageCleanupWarning(cleanup);
+                if (cleanupWarning) {
+                    message += ` The new upload could not be removed. ${cleanupWarning}`;
+                }
+            }
+            setError(message);
         } finally {
             setSaving(false);
         }

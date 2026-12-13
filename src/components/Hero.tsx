@@ -1,37 +1,12 @@
 "use client";
 
-import {
-  FaEnvelope,
-  FaPhone,
-  FaLinkedin,
-  FaGithub,
-  FaInstagram,
-  FaFacebook,
-  FaLink,
-} from "react-icons/fa";
 import { motion, useReducedMotion } from "framer-motion";
-import { Code2, GraduationCap } from "lucide-react";
-import Image from "next/image";
+import {
+  Code2,
+  FileText,
+} from "lucide-react";
 import type { Profile, SocialLink } from "@/types/database";
-import type { IconType } from "react-icons";
-
-const socialIconMap: Record<string, IconType> = {
-  FaEnvelope,
-  FaPhone,
-  FaLinkedin,
-  FaGithub,
-  FaInstagram,
-  FaFacebook,
-};
-
-const hoverColorMap: Record<string, string> = {
-  "hover:text-sky-400": "hover:text-sky-400",
-  "hover:text-green-400": "hover:text-green-400",
-  "hover:text-blue-400": "hover:text-blue-400",
-  "hover:text-purple-400": "hover:text-purple-400",
-  "hover:text-pink-400": "hover:text-pink-400",
-  "hover:text-blue-500": "hover:text-blue-500",
-};
+import ProfileCard from "@/components/ProfileCard";
 
 const containerVariants = {
   hidden: {
@@ -68,6 +43,11 @@ interface HeroProps {
 
 export default function Hero({ profile, socialLinks }: HeroProps) {
   const reduceMotion = useReducedMotion();
+  const trimmedResumeUrl = profile.resume_url?.trim() ?? "";
+  const safeResumeUrl = /^(https?:\/\/|\/)/i.test(trimmedResumeUrl)
+    ? trimmedResumeUrl
+    : "";
+  const isExternalResume = /^https?:\/\//i.test(safeResumeUrl);
 
   return (
     <section
@@ -91,85 +71,7 @@ export default function Hero({ profile, socialLinks }: HeroProps) {
           transition={{ duration: 0.3 }}
           className="mx-auto w-full max-w-sm lg:mx-0"
         >
-          <div className="glass profile-card rounded-[1.75rem] p-3 sm:p-3.5">
-            <div className="relative h-[290px] overflow-hidden rounded-[1.25rem] border border-white/10 bg-slate-900/70 sm:h-[350px]">
-              <Image
-                src={profile.avatar_url || "/resources/me.jpg"}
-                alt={`Portrait of ${profile.full_name}`}
-                fill
-                unoptimized
-                className="profile-image object-cover object-top"
-                sizes="(max-width: 1024px) 100vw, 380px"
-                priority
-              />
-
-              <div className="absolute inset-0 bg-gradient-to-t from-[#020617]/75 via-transparent to-white/5" />
-            </div>
-
-            <div className="px-2 pb-2 pt-4 text-center">
-              <p className="text-lg font-extrabold tracking-tight sm:text-xl">
-                {profile.full_name}
-              </p>
-
-              <p className="mt-1 text-xs font-bold uppercase tracking-[0.1em] text-cyan-300 sm:text-sm">
-                {profile.professional_title}
-              </p>
-
-              {/* Social links */}
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {socialLinks
-                  .filter((link) => link.is_active)
-                  .sort((a, b) => a.display_order - b.display_order)
-                  .map((link, index) => {
-                    const Icon = socialIconMap[link.icon_name] ?? FaLink;
-                    const external = /^https?:\/\//i.test(link.url);
-
-                    const hoverClass =
-                      hoverColorMap[link.hover_color_class] ?? "";
-
-                    return (
-                      <motion.a
-                        key={link.id}
-                        href={link.url}
-                        target={external ? "_blank" : undefined}
-                        rel={external ? "noopener noreferrer" : undefined}
-                        aria-label={link.label}
-                        title={link.label}
-                        initial={
-                          reduceMotion
-                            ? false
-                            : { opacity: 0, scale: 0.75 }
-                        }
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{
-                          delay: 0.55 + index * 0.07,
-                          duration: 0.25,
-                        }}
-                        whileHover={
-                          reduceMotion ? undefined : { scale: 1.08, y: -2 }
-                        }
-                        whileTap={
-                          reduceMotion ? undefined : { scale: 0.94 }
-                        }
-                        className={`flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/20 bg-cyan-400/[0.07] text-cyan-300 transition-colors duration-300 hover:border-cyan-400/50 hover:bg-cyan-400/15 ${hoverClass}`}
-                      >
-                        <Icon size={15} />
-                      </motion.a>
-                    );
-                  })}
-              </div>
-
-              {/* Contact button */}
-              <motion.a
-                href="#contact"
-                whileHover={reduceMotion ? undefined : { scale: 1.025 }}
-                whileTap={reduceMotion ? undefined : { scale: 0.98 }}
-                className="primary-button mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white"
-              >
-                Let&apos;s connect
-              </motion.a>
-            </div>
-          </div>
+          <ProfileCard profile={profile} socialLinks={socialLinks} />
         </motion.aside>
 
         {/* Introduction */}
@@ -186,7 +88,7 @@ export default function Hero({ profile, socialLinks }: HeroProps) {
               <Code2 size={18} aria-hidden="true" />
             </div>
 
-            <span className="rounded-full border border-cyan-400/25 bg-cyan-400/[0.08] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.08)]">
+            <span className="rounded-full border border-cyan-400/25 bg-cyan-400/[0.08] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">
               Welcome
             </span>
           </motion.div>
@@ -204,16 +106,6 @@ export default function Hero({ profile, socialLinks }: HeroProps) {
               {profile.last_name}
             </h2>
 
-            {/* Degree with matching icon */}
-            <div className="mt-3.5 flex items-center gap-2.5">
-              <div className="icon-box !h-9 !w-9 shrink-0 !rounded-lg">
-                <GraduationCap size={18} aria-hidden="true" />
-              </div>
-
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan-200 sm:text-sm">
-                {profile.degree_subtitle}
-              </p>
-            </div>
           </motion.div>
 
           {/* Introduction paragraph */}
@@ -238,36 +130,50 @@ export default function Hero({ profile, socialLinks }: HeroProps) {
               Explore my projects
             </motion.a>
 
-            <motion.a
-              href="#about"
-              whileHover={reduceMotion ? undefined : { y: -2 }}
-              whileTap={reduceMotion ? undefined : { scale: 0.98 }}
-              className="secondary-button inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-100"
-            >
-              More about me
-            </motion.a>
+            {safeResumeUrl && (
+              <motion.a
+                href={safeResumeUrl}
+                target={isExternalResume ? "_blank" : undefined}
+                rel={isExternalResume ? "noopener noreferrer" : undefined}
+                whileHover={reduceMotion ? undefined : { y: -2 }}
+                whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                className="secondary-button inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-100"
+              >
+                <FileText size={16} aria-hidden="true" />
+                View CV
+              </motion.a>
+            )}
           </motion.div>
 
           {/* Highlights */}
-          <motion.div
+          <motion.ul
             variants={itemVariants}
-            className="mt-2 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-xs text-slate-400 sm:text-sm"
+            className="mt-2 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-4 text-xs text-slate-400 sm:text-sm"
           >
-            <span>
-              <strong className="mr-1.5 text-cyan-300">01</strong>
+            <li className="inline-flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.6)]"
+              />
               Curious builder
-            </span>
+            </li>
 
-            <span>
-              <strong className="mr-1.5 text-cyan-300">02</strong>
+            <li className="inline-flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.6)]"
+              />
               Continuous learner
-            </span>
+            </li>
 
-            <span>
-              <strong className="mr-1.5 text-cyan-300">03</strong>
+            <li className="inline-flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.6)]"
+              />
               User-focused
-            </span>
-          </motion.div>
+            </li>
+          </motion.ul>
         </motion.div>
       </motion.div>
     </section>

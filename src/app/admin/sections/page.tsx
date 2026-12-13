@@ -32,6 +32,7 @@ const SUPPORTED_SECTIONS = [
     "projects",
     "experience",
     "education",
+    "achievements",
     "contact",
 ];
 
@@ -42,6 +43,7 @@ const DISPLAY_NAMES: Record<string, string> = {
     projects: "Projects",
     experience: "Experience & Certifications",
     education: "Education",
+    achievements: "Achievements & Honors",
     contact: "Contact",
 };
 

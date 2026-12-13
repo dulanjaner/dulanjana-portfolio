@@ -53,6 +53,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import ViewAllLink from "@/components/ViewAllLink";
 import type { SkillCategory, SkillItem } from "@/types/database";
 
 type CategoryWithIcon = SkillCategory & {
@@ -121,8 +122,10 @@ function getCategoryIcon(iconName?: string): LucideIcon {
 
 export default function Skills({
   categories,
+  preview = false,
 }: {
   categories: SkillCategory[];
+  preview?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
 
@@ -137,6 +140,10 @@ export default function Skills({
       (category) => category.is_visible && category.skills.length > 0
     )
     .sort((a, b) => a.display_order - b.display_order);
+
+  const displayedCategories = preview
+    ? visibleCategories.slice(0, 4)
+    : visibleCategories;
 
   const sectionVariants = {
     hidden: {
@@ -185,13 +192,14 @@ export default function Skills({
           </p>
         </motion.div>
 
-        {visibleCategories.length === 0 ? (
+        {displayedCategories.length === 0 ? (
           <p className="py-10 text-center text-sm text-slate-400">
             Technologies will be added soon.
           </p>
         ) : (
-          <div className="divide-y divide-white/10 border-y border-white/10">
-            {visibleCategories.map((item, index) => {
+          <>
+            <div className="divide-y divide-white/10 border-y border-white/10">
+              {displayedCategories.map((item, index) => {
               const CategoryIcon = getCategoryIcon(item.icon_name);
 
               return (
@@ -260,6 +268,11 @@ export default function Skills({
               );
             })}
           </div>
+
+          {preview && visibleCategories.length > 4 && (
+            <ViewAllLink href="/skills" label="View All Tech Stack" />
+          )}
+        </>
         )}
 
         <div className="mt-14 rounded-2xl border border-sky-400/20 bg-sky-400/5 p-8 text-center">

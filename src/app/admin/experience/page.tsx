@@ -34,6 +34,10 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import {
+    cleanupStorageUrls,
+    getStorageCleanupWarning,
+} from "@/lib/supabase/storage-cleanup";
 import type { CertificateItem, ExperienceItem } from "@/types/database";
 
 type ActiveTab = "experience" | "certifications";
@@ -331,9 +335,12 @@ export default function ExperienceManagementPage() {
         }
 
         setSaving(true);
+        let uploadedLogoUrl: string | null = null;
         try {
             const supabase = await verifyAdmin();
             const uploadedUrl = await uploadSelectedImage("experience");
+            if (selectedImage) uploadedLogoUrl = uploadedUrl;
+            const existingExperience = experiences.find((item) => item.id === editingId);
             const payload = {
                 company_name: experienceForm.company_name.trim(),
                 role_title: experienceForm.role_title.trim(),
@@ -346,17 +353,50 @@ export default function ExperienceManagementPage() {
                 is_visible: experienceForm.is_visible,
             };
 
-            const result = editingId
-                ? await supabase.from("experiences").update(payload).eq("id", editingId)
-                : await supabase.from("experiences").insert(payload);
-            if (result.error) throw result.error;
+            if (editingId) {
+                const { data, error: updateError } = await supabase
+                    .from("experiences")
+                    .update(payload)
+                    .eq("id", editingId)
+                    .select("id")
+                    .maybeSingle();
+                if (updateError) throw updateError;
+                if (!data) throw new Error("Experience was not updated.");
 
-            setSuccess(editingId ? "Experience updated successfully." : "Experience added successfully.");
+                uploadedLogoUrl = null;
+                const cleanup = await cleanupStorageUrls(supabase, [
+                    existingExperience?.logo_url !== payload.logo_url
+                        ? existingExperience?.logo_url
+                        : null,
+                ]);
+                const cleanupWarning = getStorageCleanupWarning(cleanup);
+                setSuccess(
+                    cleanupWarning
+                        ? `Experience updated. ${cleanupWarning}`
+                        : "Experience updated successfully."
+                );
+            } else {
+                const { error: insertError } = await supabase
+                    .from("experiences")
+                    .insert(payload);
+                if (insertError) throw insertError;
+                uploadedLogoUrl = null;
+                setSuccess("Experience added successfully.");
+            }
+
             resetForm();
             await loadRecords();
         } catch (err) {
             console.error("[Admin Experience] Save failed:", err);
-            setError(err instanceof Error ? err.message : "Unable to save experience.");
+            let message = err instanceof Error ? err.message : "Unable to save experience.";
+            if (uploadedLogoUrl) {
+                const cleanup = await cleanupStorageUrls(createClient(), [uploadedLogoUrl]);
+                const cleanupWarning = getStorageCleanupWarning(cleanup);
+                if (cleanupWarning) {
+                    message += ` The new upload could not be removed. ${cleanupWarning}`;
+                }
+            }
+            setError(message);
         } finally {
             setSaving(false);
         }
@@ -386,9 +426,18 @@ export default function ExperienceManagementPage() {
         }
 
         setSaving(true);
+        let uploadedCertificateUrl: string | null = null;
         try {
             const supabase = await verifyAdmin();
+            const existingCertificate = certificates.find((item) => item.id === editingId);
+            if (editingId && !existingCertificate) {
+                throw new Error(
+                    "This certificate is no longer available. Reload the list and try again."
+                );
+            }
+
             const uploadedUrl = await uploadSelectedImage("certificates");
+            if (selectedImage) uploadedCertificateUrl = uploadedUrl;
             const payload = {
                 title: certificateForm.title.trim(),
                 subtitle_desc: certificateForm.subtitle_desc.trim(),
@@ -402,17 +451,59 @@ export default function ExperienceManagementPage() {
                 icon_name: certificateForm.icon_name,
             };
 
-            const result = editingId
-                ? await supabase.from("certificates").update(payload).eq("id", editingId)
-                : await supabase.from("certificates").insert(payload);
-            if (result.error) throw result.error;
+            if (editingId) {
+                const { data, error: updateError, count } = await supabase
+                    .from("certificates")
+                    .update(payload, { count: "exact" })
+                    .eq("id", editingId)
+                    .select("id")
+                    .maybeSingle();
+                if (updateError) throw updateError;
+                if (count === 0) {
+                    throw new Error(
+                        "No certificate row was updated. It may have been removed, or this admin session may not have update access. Refresh the list and verify the admin account."
+                    );
+                }
+                if (!data && count !== 1) {
+                    throw new Error(
+                        "Supabase did not confirm the certificate update. Storage cleanup was skipped; refresh the list before trying again."
+                    );
+                }
 
-            setSuccess(editingId ? "Certificate updated successfully." : "Certificate added successfully.");
+                uploadedCertificateUrl = null;
+                const cleanup = await cleanupStorageUrls(supabase, [
+                    existingCertificate?.image_url !== payload.image_url
+                        ? existingCertificate?.image_url
+                        : null,
+                ]);
+                const cleanupWarning = getStorageCleanupWarning(cleanup);
+                setSuccess(
+                    cleanupWarning
+                        ? `Certificate updated. ${cleanupWarning}`
+                        : "Certificate updated successfully."
+                );
+            } else {
+                const { error: insertError } = await supabase
+                    .from("certificates")
+                    .insert(payload);
+                if (insertError) throw insertError;
+                uploadedCertificateUrl = null;
+                setSuccess("Certificate added successfully.");
+            }
+
             resetForm();
             await loadRecords();
         } catch (err) {
             console.error("[Admin Certifications] Save failed:", err);
-            setError(err instanceof Error ? err.message : "Unable to save certificate.");
+            let message = err instanceof Error ? err.message : "Unable to save certificate.";
+            if (uploadedCertificateUrl) {
+                const cleanup = await cleanupStorageUrls(createClient(), [uploadedCertificateUrl]);
+                const cleanupWarning = getStorageCleanupWarning(cleanup);
+                if (cleanupWarning) {
+                    message += ` The new upload could not be removed. ${cleanupWarning}`;
+                }
+            }
+            setError(message);
         } finally {
             setSaving(false);
         }
@@ -443,9 +534,27 @@ export default function ExperienceManagementPage() {
         setSuccess("");
         try {
             const supabase = await verifyAdmin();
-            const { error: deleteError } = await supabase.from(table).delete().eq("id", id);
+            const mediaUrl =
+                table === "experiences"
+                    ? experiences.find((item) => item.id === id)?.logo_url
+                    : certificates.find((item) => item.id === id)?.image_url;
+            const { data: deletedRecord, error: deleteError } = await supabase
+                .from(table)
+                .delete()
+                .eq("id", id)
+                .select("id")
+                .maybeSingle();
             if (deleteError) throw deleteError;
-            setSuccess(table === "experiences" ? "Experience deleted successfully." : "Certificate deleted successfully.");
+            if (!deletedRecord) throw new Error("The record was not deleted.");
+            const cleanup = await cleanupStorageUrls(supabase, [mediaUrl]);
+            const cleanupWarning = getStorageCleanupWarning(cleanup);
+            setSuccess(
+                cleanupWarning
+                    ? `Record deleted. ${cleanupWarning}`
+                    : table === "experiences"
+                        ? "Experience deleted successfully."
+                        : "Certificate deleted successfully."
+            );
             await loadRecords();
         } catch (err) {
             setError(err instanceof Error ? err.message : "Unable to delete record.");
