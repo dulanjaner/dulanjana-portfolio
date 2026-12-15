@@ -12,7 +12,7 @@ export default async function CertificatesPage() {
 
   return (
     <>
-      <Navbar sections={portfolioData.sections} />
+      <Navbar sections={portfolioData.sections} profile={portfolioData.profile} />
 
       <main className="min-h-screen bg-[#030b22] px-6 pb-24 pt-32 text-white">
         <div className="mx-auto max-w-6xl">
@@ -45,7 +45,7 @@ export default async function CertificatesPage() {
         </div>
       </main>
 
-      <Footer />
+      <Footer profile={portfolioData.profile} />
     </>
   );
 }

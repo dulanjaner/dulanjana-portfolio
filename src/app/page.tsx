@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import Navbar from "@/components/Navbar";
+import Achievements from "@/components/Achievements";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
 import Skills from "@/components/Skills";
@@ -26,8 +27,13 @@ export default async function Home() {
         socialLinks={portfolioData.socialLinks}
       />
     ),
-    about: <About profile={portfolioData.profile} />,
-    skills: <Skills categories={portfolioData.skills} />,
+    about: (
+      <About
+        profile={portfolioData.profile}
+        education={portfolioData.education}
+      />
+    ),
+    skills: <Skills categories={portfolioData.skills} preview />,
     projects: <Projects items={portfolioData.projects} preview />,
     experience: (
       <Experience
@@ -36,6 +42,7 @@ export default async function Home() {
       />
     ),
     education: <Education items={portfolioData.education} />,
+    achievements: <Achievements items={portfolioData.achievements} />,
     contact: <Contact />,
   };
 
@@ -57,7 +64,7 @@ export default async function Home() {
       <div id="top" />
 
       <ScrollIndicator />
-      <Navbar sections={portfolioData.sections} />
+      <Navbar sections={portfolioData.sections} profile={portfolioData.profile} />
 
       <main>
         {visibleSections.map((section) => (
@@ -67,7 +74,7 @@ export default async function Home() {
         ))}
       </main>
 
-      <Footer />
+      <Footer profile={portfolioData.profile} />
     </>
   );
 }

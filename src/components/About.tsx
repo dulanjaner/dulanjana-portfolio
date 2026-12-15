@@ -1,6 +1,6 @@
 "use client";
 
-import type { Profile } from "@/types/database";
+import type { EducationItem, Profile } from "@/types/database";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   GraduationCap,
@@ -32,10 +32,14 @@ const highlights = [
 
 interface AboutProps {
   profile: Profile;
+  education: EducationItem[];
 }
 
-export default function About({ profile }: AboutProps) {
+export default function About({ profile, education }: AboutProps) {
   const reduceMotion = useReducedMotion();
+  const primaryEducation =
+    education.find((item) => item.education_level === "university") ??
+    education[0];
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -134,23 +138,26 @@ export default function About({ profile }: AboutProps) {
                 </p>
 
                 <h3 className="mt-3 text-xl font-semibold leading-relaxed text-white sm:text-2xl">
-                  General Sir John Kotelawala Defence University
+                  {primaryEducation?.institution ?? "Education details coming soon"}
                 </h3>
 
-                <p className="mt-3 text-sm leading-6 text-slate-400 sm:text-base">
-                  Faculty of Computing
-                </p>
+                {primaryEducation?.field_of_study && (
+                  <p className="mt-3 text-sm leading-6 text-slate-400 sm:text-base">
+                    {primaryEducation.field_of_study}
+                  </p>
+                )}
 
                 <div className="my-5 h-px bg-gradient-to-r from-cyan-400/40 via-white/10 to-transparent" />
 
                 <p className="font-medium leading-7 text-slate-200">
-                  BSc (Hons) in Information Technology
+                  {profile.degree_subtitle || primaryEducation?.degree}
                 </p>
 
-                <p className="mt-3 text-sm leading-6 text-slate-400">
-                  Building a strong foundation in computing, software
-                  engineering and modern information technologies.
-                </p>
+                {primaryEducation?.duration && (
+                  <p className="mt-3 text-sm leading-6 text-slate-400">
+                    {primaryEducation.duration}
+                  </p>
+                )}
               </div>
             </motion.div>
           </motion.div>

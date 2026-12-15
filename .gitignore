@@ -44,3 +44,8 @@ next-env.d.ts
 # Python cache
 __pycache__/
 *.py[cod]
+.vercel/
+
+# Environment variables
+.env*
+!.env.example

@@ -21,6 +21,10 @@ import {
     Map, BrainCircuit, Code2, Network, Database, Smartphone, ShieldCheck, Cloud, Globe, Monitor, Cpu, Layers, Sparkles, GripVertical,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import {
+    cleanupStorageUrls,
+    getStorageCleanupWarning,
+} from "@/lib/supabase/storage-cleanup";
 
 interface Project {
     id: string;
@@ -381,6 +385,7 @@ export default function AdminProjectsPage() {
 
         setSaving(true);
 
+        let uploadedCoverUrl: string | null = null;
         try {
             const supabase = createClient();
 
@@ -404,6 +409,8 @@ export default function AdminProjectsPage() {
                 throw new Error("You are not authorized to manage projects.");
             }
             const finalCoverImageUrl = await uploadProjectImage();
+            if (selectedImage) uploadedCoverUrl = finalCoverImageUrl;
+            const existingProject = projects.find((project) => project.id === editingId);
 
             const payload = {
                 title: form.title.trim(),
@@ -421,16 +428,30 @@ export default function AdminProjectsPage() {
             };
 
             if (editingId) {
-                const { error: updateError } = await supabase
+                const { data: updatedProject, error: updateError } = await supabase
                     .from("projects")
                     .update(payload)
-                    .eq("id", editingId);
+                    .eq("id", editingId)
+                    .select("id")
+                    .maybeSingle();
 
                 if (updateError) {
                     throw updateError;
                 }
+                if (!updatedProject) throw new Error("Project was not updated.");
 
-                setSuccess("Project updated successfully.");
+                uploadedCoverUrl = null;
+                const cleanup = await cleanupStorageUrls(supabase, [
+                    existingProject?.cover_image_url !== finalCoverImageUrl
+                        ? existingProject?.cover_image_url
+                        : null,
+                ]);
+                const cleanupWarning = getStorageCleanupWarning(cleanup);
+                setSuccess(
+                    cleanupWarning
+                        ? `Project updated successfully. ${cleanupWarning}`
+                        : "Project updated successfully."
+                );
             } else {
                 const { error: insertError } = await supabase
                     .from("projects")
@@ -440,6 +461,7 @@ export default function AdminProjectsPage() {
                     throw insertError;
                 }
 
+                uploadedCoverUrl = null;
                 setSuccess("Project added successfully.");
             }
 
@@ -447,11 +469,18 @@ export default function AdminProjectsPage() {
             await loadProjects();
         } catch (err) {
             console.error("[Admin Projects] Save failed:", err);
-            setError(
+            let message =
                 err instanceof Error
                     ? err.message
-                    : "Unable to save the project. Check your database permissions."
-            );
+                    : "Unable to save the project. Check your database permissions.";
+            if (uploadedCoverUrl) {
+                const cleanup = await cleanupStorageUrls(createClient(), [uploadedCoverUrl]);
+                const cleanupWarning = getStorageCleanupWarning(cleanup);
+                if (cleanupWarning) {
+                    message += ` The new upload could not be removed. ${cleanupWarning}`;
+                }
+            }
+            setError(message);
         } finally {
             setSaving(false);
         }
@@ -538,19 +567,29 @@ export default function AdminProjectsPage() {
                 throw new Error("You are not authorized to delete projects.");
             }
 
-            const { error: deleteError } = await supabase
+            const { data: deletedProject, error: deleteError } = await supabase
                 .from("projects")
                 .delete()
-                .eq("id", project.id);
+                .eq("id", project.id)
+                .select("id")
+                .maybeSingle();
 
             if (deleteError) {
                 throw deleteError;
             }
+            if (!deletedProject) throw new Error("Project was not deleted.");
+
+            const cleanup = await cleanupStorageUrls(supabase, [project.cover_image_url]);
+            const cleanupWarning = getStorageCleanupWarning(cleanup);
 
             setProjects((current) =>
                 current.filter((item) => item.id !== project.id)
             );
-            setSuccess("Project deleted successfully.");
+            setSuccess(
+                cleanupWarning
+                    ? `Project deleted. ${cleanupWarning}`
+                    : "Project deleted successfully."
+            );
         } catch (err) {
             console.error("[Admin Projects] Delete failed:", err);
             setError(

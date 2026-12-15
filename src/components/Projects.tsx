@@ -22,6 +22,7 @@ import {
   Cpu,
 } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
+import ViewAllLink from "@/components/ViewAllLink";
 import type { ProjectItem } from "@/types/database";
 
 const PROJECT_ICON_MAP = {
@@ -186,13 +187,21 @@ export default function Projects({
           ))}
         </motion.div>
       )}
-      {preview && projects.length > 3 && <div className="mt-8 text-center"><a href="/projects" className="inline-flex items-center gap-2 rounded-xl border border-sky-400/30 px-5 py-3 text-sky-300 hover:bg-sky-400/10 transition-colors">View All Projects <ExternalLink className="w-4 h-4" /></a></div>}
+      {preview && projects.length > 3 && (
+        <ViewAllLink href="/projects" label="View All Projects" />
+      )}
 
       <AnimatePresence>
         {selectedProject && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedProject(null)} className="fixed inset-0 bg-black/80 backdrop-blur-md z-40" />
-            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} transition={{ type: "spring", damping: 25, stiffness: 300 }} className="relative w-full max-w-2xl glass border border-white/20 rounded-3xl p-6 sm:p-8 z-50 shadow-2xl bg-[#080e24]/95 text-white max-h-[90vh] overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="relative z-50 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#080e24] p-6 text-white shadow-2xl sm:p-8"
+            >
               {selectedProject.coverImageUrl && (
                 <div className="mb-6 overflow-hidden rounded-2xl border border-white/10">
                   <Image
@@ -237,11 +246,88 @@ export default function Projects({
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2 mb-6">{selectedProject.tags.map((tag) => <span key={tag} className="px-3 py-1 bg-sky-500/10 border border-sky-400/20 text-sky-300 rounded-full text-xs font-medium">{tag}</span>)}</div>
-              <div className="space-y-6 text-sm text-gray-300"><div><h4 className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2 flex items-center gap-2"><Code2 className="w-4 h-4 text-sky-400" /> Overview & Purpose</h4><p className="leading-relaxed text-gray-200 bg-white/5 p-4 rounded-xl border border-white/5">{selectedProject.fullDescription}</p></div>
-                {selectedProject.challenges.length > 0 && <div><h4 className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2 flex items-center gap-2"><AlertCircle className="w-4 h-4 text-amber-400" /> Key Technical Challenges</h4><ul className="grid gap-2 bg-white/5 p-4 rounded-xl border border-white/5">{selectedProject.challenges.map((challenge, index) => <li key={`${index}-${challenge}`} className="flex items-start gap-2.5 text-gray-300"><span className="h-1.5 w-1.5 rounded-full bg-sky-400 mt-2 shrink-0" /><span className="leading-relaxed">{challenge}</span></li>)}</ul></div>}
-                {selectedProject.architecture && <div><h4 className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2 flex items-center gap-2"><Layers className="w-4 h-4 text-indigo-400" /> System Architecture & Tools</h4><p className="leading-relaxed text-gray-300 bg-white/5 p-4 rounded-xl border border-white/5">{selectedProject.architecture}</p></div>}</div>
-              <div className="mt-8 pt-6 border-t border-white/10 flex flex-wrap gap-4 items-center justify-end">{selectedProject.githubUrl && <a href={selectedProject.githubUrl} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm transition-colors border border-white/10"><FaGithub className="w-4 h-4" /> View Source Code</a>}{selectedProject.liveUrl && <a href={selectedProject.liveUrl} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-600 hover:from-sky-500 hover:to-indigo-700 text-white font-medium text-sm transition-all shadow-lg shadow-sky-500/25"><ExternalLink className="w-4 h-4" /> Live Demo / Preview</a>}</div>
+              <div className="flex flex-wrap gap-2 mb-6">
+                {selectedProject.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="px-3 py-1 bg-sky-500/10 border border-sky-400/20 text-sky-300 rounded-full text-xs font-medium"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              <div className="space-y-6 text-sm text-gray-300">
+                <div>
+                  <h4 className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2 flex items-center gap-2">
+                    <Code2 className="w-4 h-4 text-sky-400" />
+                    Overview &amp; Purpose
+                  </h4>
+                  <p className="leading-relaxed text-gray-200 bg-white/5 p-4 rounded-xl border border-white/5">
+                    {selectedProject.fullDescription}
+                  </p>
+                </div>
+
+                {selectedProject.challenges.length > 0 && (
+                  <div>
+                    <h4 className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2 flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-amber-400" />
+                      Key Technical Challenges
+                    </h4>
+                    <ul className="grid gap-2 bg-white/5 p-4 rounded-xl border border-white/5">
+                      {selectedProject.challenges.map((challenge, index) => (
+                        <li
+                          key={`${index}-${challenge}`}
+                          className="flex items-start gap-2.5 text-gray-300"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-sky-400 mt-2 shrink-0" />
+                          <span className="leading-relaxed">{challenge}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {selectedProject.architecture && (
+                  <div>
+                    <h4 className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-2 flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-indigo-400" />
+                      System Architecture &amp; Tools
+                    </h4>
+                    <p className="leading-relaxed text-gray-300 bg-white/5 p-4 rounded-xl border border-white/5">
+                      {selectedProject.architecture}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-8 pt-6 border-t border-white/10 flex flex-wrap gap-4 items-center justify-end">
+                {selectedProject.githubUrl && (
+                  <a
+                    href={selectedProject.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => event.stopPropagation()}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm transition-colors border border-white/10"
+                  >
+                    <FaGithub className="w-4 h-4" />
+                    View Source Code
+                  </a>
+                )}
+
+                {selectedProject.liveUrl && (
+                  <a
+                    href={selectedProject.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => event.stopPropagation()}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-600 hover:from-sky-500 hover:to-indigo-700 text-white font-medium text-sm transition-all shadow-lg shadow-sky-500/25"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    Live Demo / Preview
+                  </a>
+                )}
+              </div>
             </motion.div>
           </div>
         )}

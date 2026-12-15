@@ -8,6 +8,7 @@ import {
     BriefcaseBusiness,
     Code2,
     Settings2,
+    Award,
     ExternalLink,
     LogOut,
 } from "lucide-react";
@@ -43,6 +44,12 @@ const dashboardItems = [
         description: "Manage your professional experience and certificates.",
         href: "/admin/experience",
         icon: BriefcaseBusiness,
+    },
+    {
+        title: "Achievements & Honors",
+        description: "Manage awards, recognition, and other achievements.",
+        href: "/admin/achievements",
+        icon: Award,
     },
 
     {

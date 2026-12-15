@@ -162,6 +162,11 @@ CREATE TABLE IF NOT EXISTS public.education (
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
+ALTER TABLE public.education
+    ADD COLUMN IF NOT EXISTS education_level TEXT NOT NULL DEFAULT 'other',
+    ADD COLUMN IF NOT EXISTS icon_name TEXT NOT NULL DEFAULT 'GraduationCap',
+    ADD COLUMN IF NOT EXISTS is_current BOOLEAN NOT NULL DEFAULT false;
+
 ALTER TABLE public.education ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Public can view visible education" ON public.education;
@@ -253,6 +258,9 @@ CREATE TABLE IF NOT EXISTS public.certificates (
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
+ALTER TABLE public.certificates
+    ADD COLUMN IF NOT EXISTS icon_name TEXT NOT NULL DEFAULT 'award';
+
 ALTER TABLE public.certificates ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Public can view visible certificates" ON public.certificates;
@@ -272,6 +280,7 @@ CREATE POLICY "Admin full control on certificates"
 CREATE TABLE IF NOT EXISTS public.skill_categories (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
+    icon_name TEXT NOT NULL DEFAULT 'Layers3',
     display_order INT NOT NULL DEFAULT 0,
     is_visible BOOLEAN NOT NULL DEFAULT true
 );
@@ -280,9 +289,15 @@ CREATE TABLE IF NOT EXISTS public.skills (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     category_id UUID REFERENCES public.skill_categories(id) ON DELETE CASCADE NOT NULL,
     name TEXT NOT NULL,
+    icon_name TEXT NOT NULL DEFAULT 'Code2',
     display_order INT NOT NULL DEFAULT 0,
     is_visible BOOLEAN NOT NULL DEFAULT true
 );
+
+ALTER TABLE public.skill_categories
+    ADD COLUMN IF NOT EXISTS icon_name TEXT NOT NULL DEFAULT 'Layers3';
+ALTER TABLE public.skills
+    ADD COLUMN IF NOT EXISTS icon_name TEXT NOT NULL DEFAULT 'Code2';
 
 ALTER TABLE public.skill_categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.skills ENABLE ROW LEVEL SECURITY;
@@ -352,11 +367,9 @@ CREATE TABLE IF NOT EXISTS public.contact_messages (
 
 ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 
--- Anyone can submit a message
+-- Contact submissions are handled by the protected API route, not direct client inserts.
 DROP POLICY IF EXISTS "Anyone can insert contact message" ON public.contact_messages;
-CREATE POLICY "Anyone can insert contact message"
-    ON public.contact_messages FOR INSERT
-    WITH CHECK (true);
+REVOKE INSERT ON TABLE public.contact_messages FROM anon, authenticated;
 
 -- Only authorized admin can view, update, or delete messages
 DROP POLICY IF EXISTS "Admin can read contact messages" ON public.contact_messages;
@@ -468,15 +481,18 @@ ON CONFLICT (id) DO UPDATE SET
     is_active = EXCLUDED.is_active;
 
 -- EDUCATION
-INSERT INTO public.education (id, institution, degree, duration, logo_url, display_order, is_visible)
+INSERT INTO public.education (id, institution, degree, duration, logo_url, education_level, icon_name, is_current, display_order, is_visible)
 VALUES
-    ('00000000-0000-0000-0000-000000000021', 'General Sir John Kotelawala Defence University', 'BSc (Hons) Information Technology', '2024 - 2028', '/resources/KDU LOGO ORIGINAL 3x2.png', 1, true),
-    ('00000000-0000-0000-0000-000000000022', 'St. Thomas'' College, Matale', 'Commerce Stream', '2013 - 2022', '/resources/St_Thomas''_College_Matale_Crest.png', 2, true)
+    ('00000000-0000-0000-0000-000000000021', 'General Sir John Kotelawala Defence University', 'BSc (Hons) Information Technology', '2024 - 2028', '/resources/KDU LOGO ORIGINAL 3x2.png', 'university', 'GraduationCap', true, 1, true),
+    ('00000000-0000-0000-0000-000000000022', 'St. Thomas'' College, Matale', 'Commerce Stream', '2013 - 2022', '/resources/St_Thomas''_College_Matale_Crest.png', 'secondary', 'School', false, 2, true)
 ON CONFLICT (id) DO UPDATE SET
     institution = EXCLUDED.institution,
     degree = EXCLUDED.degree,
     duration = EXCLUDED.duration,
     logo_url = EXCLUDED.logo_url,
+    education_level = EXCLUDED.education_level,
+    icon_name = EXCLUDED.icon_name,
+    is_current = EXCLUDED.is_current,
     display_order = EXCLUDED.display_order,
     is_visible = EXCLUDED.is_visible;
 
@@ -580,59 +596,62 @@ ON CONFLICT (id) DO UPDATE SET
     is_visible = EXCLUDED.is_visible;
 
 -- CERTIFICATES
-INSERT INTO public.certificates (id, title, subtitle_desc, image_url, issuer, credential_url, display_order, is_visible)
+INSERT INTO public.certificates (id, title, subtitle_desc, image_url, issuer, credential_url, icon_name, display_order, is_visible)
 VALUES
-    ('00000000-0000-0000-0000-000000000051', 'CCNA', 'Introduction to Networks', '/resources/CCNA Introduction to Networks Certificate_page-0001.jpg', 'Cisco Networking Academy', NULL, 1, true),
-    ('00000000-0000-0000-0000-000000000052', 'Cybersecurity', 'Introduction to Cybersecurity', '/resources/Introduction_to_Cybersecurity_certificate_dulanjanakavinda252-gmail-com_f29e5397-4cd8-4d43-9c32-0ec0b605ccf5_page-0001.jpg', 'Cisco Networking Academy', NULL, 2, true),
-    ('00000000-0000-0000-0000-000000000053', 'Web Design', 'Web Design for Beginners', '/resources/Web_Design_for_Beginners_E-Certificate_page-0001.jpg', 'University of Moratuwa', NULL, 3, true)
+    ('00000000-0000-0000-0000-000000000051', 'CCNA', 'Introduction to Networks', '/resources/CCNA Introduction to Networks Certificate_page-0001.jpg', 'Cisco Networking Academy', NULL, 'network', 1, true),
+    ('00000000-0000-0000-0000-000000000052', 'Cybersecurity', 'Introduction to Cybersecurity', '/resources/Introduction_to_Cybersecurity_certificate_dulanjanakavinda252-gmail-com_f29e5397-4cd8-4d43-9c32-0ec0b605ccf5_page-0001.jpg', 'Cisco Networking Academy', NULL, 'shield-check', 2, true),
+    ('00000000-0000-0000-0000-000000000053', 'Web Design', 'Web Design for Beginners', '/resources/Web_Design_for_Beginners_E-Certificate_page-0001.jpg', 'University of Moratuwa', NULL, 'palette', 3, true)
 ON CONFLICT (id) DO UPDATE SET
     title = EXCLUDED.title,
     subtitle_desc = EXCLUDED.subtitle_desc,
     image_url = EXCLUDED.image_url,
     issuer = EXCLUDED.issuer,
     credential_url = EXCLUDED.credential_url,
+    icon_name = EXCLUDED.icon_name,
     display_order = EXCLUDED.display_order,
     is_visible = EXCLUDED.is_visible;
 
 -- SKILL CATEGORIES
-INSERT INTO public.skill_categories (id, name, display_order, is_visible)
+INSERT INTO public.skill_categories (id, name, icon_name, display_order, is_visible)
 VALUES
-    ('00000000-0000-0000-0000-000000000061', 'Web Development', 1, true),
-    ('00000000-0000-0000-0000-000000000062', 'Mobile Development', 2, true),
-    ('00000000-0000-0000-0000-000000000063', 'Backend & Databases', 3, true),
-    ('00000000-0000-0000-0000-000000000064', 'Networking & Security', 4, true)
+    ('00000000-0000-0000-0000-000000000061', 'Web Development', 'Globe', 1, true),
+    ('00000000-0000-0000-0000-000000000062', 'Mobile Development', 'Smartphone', 2, true),
+    ('00000000-0000-0000-0000-000000000063', 'Backend & Databases', 'Database', 3, true),
+    ('00000000-0000-0000-0000-000000000064', 'Networking & Security', 'Shield', 4, true)
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
+    icon_name = EXCLUDED.icon_name,
     display_order = EXCLUDED.display_order,
     is_visible = EXCLUDED.is_visible;
 
 -- SKILLS
-INSERT INTO public.skills (id, category_id, name, display_order, is_visible)
+INSERT INTO public.skills (id, category_id, name, icon_name, display_order, is_visible)
 VALUES
     -- Web Development
-    ('00000000-0000-0000-0000-000000000071', '00000000-0000-0000-0000-000000000061', 'HTML', 1, true),
-    ('00000000-0000-0000-0000-000000000072', '00000000-0000-0000-0000-000000000061', 'CSS', 2, true),
-    ('00000000-0000-0000-0000-000000000073', '00000000-0000-0000-0000-000000000061', 'JavaScript', 3, true),
-    ('00000000-0000-0000-0000-000000000074', '00000000-0000-0000-0000-000000000061', 'React', 4, true),
-    ('00000000-0000-0000-0000-000000000075', '00000000-0000-0000-0000-000000000061', 'Next.js', 5, true),
-    ('00000000-0000-0000-0000-000000000076', '00000000-0000-0000-0000-000000000061', 'Responsive Design', 6, true),
-    ('00000000-0000-0000-0000-000000000077', '00000000-0000-0000-0000-000000000061', 'Web Design', 7, true),
+    ('00000000-0000-0000-0000-000000000071', '00000000-0000-0000-0000-000000000061', 'HTML', 'SiHtml5', 1, true),
+    ('00000000-0000-0000-0000-000000000072', '00000000-0000-0000-0000-000000000061', 'CSS', 'SiCss', 2, true),
+    ('00000000-0000-0000-0000-000000000073', '00000000-0000-0000-0000-000000000061', 'JavaScript', 'SiJavascript', 3, true),
+    ('00000000-0000-0000-0000-000000000074', '00000000-0000-0000-0000-000000000061', 'React', 'SiReact', 4, true),
+    ('00000000-0000-0000-0000-000000000075', '00000000-0000-0000-0000-000000000061', 'Next.js', 'SiNextdotjs', 5, true),
+    ('00000000-0000-0000-0000-000000000076', '00000000-0000-0000-0000-000000000061', 'Responsive Design', 'Monitor', 6, true),
+    ('00000000-0000-0000-0000-000000000077', '00000000-0000-0000-0000-000000000061', 'Web Design', 'Palette', 7, true),
     -- Mobile Development
-    ('00000000-0000-0000-0000-000000000078', '00000000-0000-0000-0000-000000000062', 'React Native', 1, true),
-    ('00000000-0000-0000-0000-000000000079', '00000000-0000-0000-0000-000000000062', 'Android', 2, true),
-    ('00000000-0000-0000-0000-000000000080', '00000000-0000-0000-0000-000000000062', 'Mobile Applications', 3, true),
+    ('00000000-0000-0000-0000-000000000078', '00000000-0000-0000-0000-000000000062', 'React Native', 'SiReact', 1, true),
+    ('00000000-0000-0000-0000-000000000079', '00000000-0000-0000-0000-000000000062', 'Android', 'Smartphone', 2, true),
+    ('00000000-0000-0000-0000-000000000080', '00000000-0000-0000-0000-000000000062', 'Mobile Applications', 'Smartphone', 3, true),
     -- Backend & Databases
-    ('00000000-0000-0000-0000-000000000081', '00000000-0000-0000-0000-000000000063', 'Java', 1, true),
-    ('00000000-0000-0000-0000-000000000082', '00000000-0000-0000-0000-000000000063', 'MySQL', 2, true),
-    ('00000000-0000-0000-0000-000000000083', '00000000-0000-0000-0000-000000000063', 'Firebase', 3, true),
+    ('00000000-0000-0000-0000-000000000081', '00000000-0000-0000-0000-000000000063', 'Java', 'SiOpenjdk', 1, true),
+    ('00000000-0000-0000-0000-000000000082', '00000000-0000-0000-0000-000000000063', 'MySQL', 'SiMysql', 2, true),
+    ('00000000-0000-0000-0000-000000000083', '00000000-0000-0000-0000-000000000063', 'Firebase', 'Database', 3, true),
     -- Networking & Security
-    ('00000000-0000-0000-0000-000000000084', '00000000-0000-0000-0000-000000000064', 'Subnetting', 1, true),
-    ('00000000-0000-0000-0000-000000000085', '00000000-0000-0000-0000-000000000064', 'CCNA', 2, true),
-    ('00000000-0000-0000-0000-000000000086', '00000000-0000-0000-0000-000000000064', 'Cybersecurity', 3, true),
-    ('00000000-0000-0000-0000-000000000087', '00000000-0000-0000-0000-000000000064', 'System Architecture', 4, true)
+    ('00000000-0000-0000-0000-000000000084', '00000000-0000-0000-0000-000000000064', 'Subnetting', 'Network', 1, true),
+    ('00000000-0000-0000-0000-000000000085', '00000000-0000-0000-0000-000000000064', 'CCNA', 'Network', 2, true),
+    ('00000000-0000-0000-0000-000000000086', '00000000-0000-0000-0000-000000000064', 'Cybersecurity', 'ShieldCheck', 3, true),
+    ('00000000-0000-0000-0000-000000000087', '00000000-0000-0000-0000-000000000064', 'System Architecture', 'Layers3', 4, true)
 ON CONFLICT (id) DO UPDATE SET
     category_id = EXCLUDED.category_id,
     name = EXCLUDED.name,
+    icon_name = EXCLUDED.icon_name,
     display_order = EXCLUDED.display_order,
     is_visible = EXCLUDED.is_visible;
 

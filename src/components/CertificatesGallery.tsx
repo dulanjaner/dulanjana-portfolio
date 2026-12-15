@@ -41,6 +41,7 @@ export default function CertificatesGallery({
                   src={certificate.image_url}
                   alt={`${certificate.title} certificate`}
                   fill
+                  loading={index === 0 ? "eager" : "lazy"}
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   className="object-cover transition duration-300 group-hover:scale-105"
                 />
