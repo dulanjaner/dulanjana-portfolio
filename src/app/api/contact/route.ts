@@ -247,7 +247,17 @@ export async function POST(request: NextRequest) {
         try {
             formResult = JSON.parse(formResponseText);
         } catch {
-            console.error("FormSubmit returned an unexpected response.");
+            console.error("FormSubmit non-JSON response:", {
+                httpStatus: formResponse.status,
+                contentType: formResponse.headers.get("content-type"),
+                bodyPreview: formResponseText
+                    .slice(0, 300)
+                    .replace(
+                        /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
+                        "[REDACTED EMAIL]"
+                    ),
+            });
+
             return jsonError(
                 "Email service returned an unexpected response.",
                 502
