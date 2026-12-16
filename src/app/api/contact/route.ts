@@ -16,12 +16,14 @@ const TURNSTILE_VERIFY_URL =
     "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 const ALLOWED_ORIGINS = new Set([
+    "https://dulanjaner.vercel.app",
     "https://dulanjana-portfolio.vercel.app",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
 ]);
 
 const ALLOWED_HOSTNAMES = new Set([
+    "dulanjaner.vercel.app",
     "dulanjana-portfolio.vercel.app",
     "localhost",
     "127.0.0.1",
@@ -32,6 +34,22 @@ function jsonError(message: string, status: number) {
         { success: false, message },
         { status }
     );
+}
+
+function safeResponseBodyPreview(
+    body: string,
+    contentType: string | null
+) {
+    if (!body.trim()) {
+        return "[empty response]";
+    }
+
+    if (/cloudflare|cf-chl|challenge-platform/i.test(body)) {
+        return "[Cloudflare challenge response; body omitted]";
+    }
+
+    const responseType = contentType?.split(";")[0] || "unknown content type";
+    return `[${responseType} response; body omitted (${body.length} characters)]`;
 }
 
 export async function POST(request: NextRequest) {
@@ -211,7 +229,6 @@ export async function POST(request: NextRequest) {
         // 12. Forward verified message to FormSubmit
         const portfolioUrl =
             "https://dulanjana-portfolio.vercel.app/#contact";
-
         const formResponse = await fetch(
             "https://formsubmit.co/ajax/dulanjanakavinda252@gmail.com",
             {
@@ -238,24 +255,20 @@ export async function POST(request: NextRequest) {
         );
 
         const formResponseText = await formResponse.text();
+        const contentType = formResponse.headers.get("content-type");
+        const bodyPreview = safeResponseBodyPreview(
+            formResponseText,
+            contentType
+        );
 
-        let formResult: {
-            success?: boolean | string;
-            message?: string;
-        };
-
+        let formResult: unknown;
         try {
             formResult = JSON.parse(formResponseText);
         } catch {
-            console.error("FormSubmit non-JSON response:", {
+            console.error("FormSubmit returned a non-JSON response:", {
                 httpStatus: formResponse.status,
-                contentType: formResponse.headers.get("content-type"),
-                bodyPreview: formResponseText
-                    .slice(0, 300)
-                    .replace(
-                        /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
-                        "[REDACTED EMAIL]"
-                    ),
+                contentType,
+                bodyPreview,
             });
 
             return jsonError(
@@ -266,13 +279,18 @@ export async function POST(request: NextRequest) {
 
         // FormSubmit may return HTTP 200 even when submission fails.
         const accepted =
-            formResult.success === true ||
-            formResult.success === "true";
+            typeof formResult === "object" &&
+            formResult !== null &&
+            !Array.isArray(formResult) &&
+            "success" in formResult &&
+            (formResult.success === true ||
+                formResult.success === "true");
 
         if (!formResponse.ok || !accepted) {
             console.error("FormSubmit rejected the message:", {
                 httpStatus: formResponse.status,
-                message: formResult.message,
+                contentType,
+                bodyPreview,
             });
 
             return jsonError(
