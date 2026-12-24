@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
+import { Resend } from "resend";
 
 export const runtime = "nodejs";
 
@@ -34,22 +35,6 @@ function jsonError(message: string, status: number) {
         { success: false, message },
         { status }
     );
-}
-
-function safeResponseBodyPreview(
-    body: string,
-    contentType: string | null
-) {
-    if (!body.trim()) {
-        return "[empty response]";
-    }
-
-    if (/cloudflare|cf-chl|challenge-platform/i.test(body)) {
-        return "[Cloudflare challenge response; body omitted]";
-    }
-
-    const responseType = contentType?.split(";")[0] || "unknown content type";
-    return `[${responseType} response; body omitted (${body.length} characters)]`;
 }
 
 export async function POST(request: NextRequest) {
@@ -226,80 +211,56 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // 12. Forward verified message to FormSubmit
-        const portfolioUrl =
-            "https://dulanjana-portfolio.vercel.app/#contact";
-        const formResponse = await fetch(
-            "https://formsubmit.co/ajax/dulanjanakavinda252@gmail.com",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Accept: "application/json",
+        // 12. Send the verified message through Resend
+        const apiKey = process.env.RESEND_API_KEY?.trim();
+        const from = process.env.CONTACT_FROM_EMAIL?.trim();
+        const to = process.env.CONTACT_TO_EMAIL?.trim();
 
-                    // FormSubmit needs the originating page URL.
-                    Referer: portfolioUrl,
-                },
-                body: JSON.stringify({
-                    name,
-                    email,
-                    topic,
-                    message,
-                    _subject: `Portfolio Contact: ${topic}`,
-                    _captcha: "false",
-                    _url: portfolioUrl,
-                }),
-                cache: "no-store",
-                signal: AbortSignal.timeout(10000),
-            }
-        );
-
-        const formResponseText = await formResponse.text();
-        const contentType = formResponse.headers.get("content-type");
-        const bodyPreview = safeResponseBodyPreview(
-            formResponseText,
-            contentType
-        );
-
-        let formResult: unknown;
-        try {
-            formResult = JSON.parse(formResponseText);
-        } catch {
-            console.error("FormSubmit returned a non-JSON response:", {
-                httpStatus: formResponse.status,
-                contentType,
-                bodyPreview,
-            });
-
+        if (!apiKey || !from || !to) {
+            console.error("Missing contact email service environment variables.");
             return jsonError(
-                "Email service returned an unexpected response.",
-                502
+                "Contact service is temporarily unavailable.",
+                500
             );
         }
 
-        // FormSubmit may return HTTP 200 even when submission fails.
-        const accepted =
-            typeof formResult === "object" &&
-            formResult !== null &&
-            !Array.isArray(formResult) &&
-            "success" in formResult &&
-            (formResult.success === true ||
-                formResult.success === "true");
+        const resend = new Resend(apiKey);
 
-        if (!formResponse.ok || !accepted) {
-            console.error("FormSubmit rejected the message:", {
-                httpStatus: formResponse.status,
-                contentType,
-                bodyPreview,
+        try {
+            const { error } = await resend.emails.send({
+                from,
+                to,
+                replyTo: email,
+                subject: `Portfolio Contact: ${topic.replace(/[\r\n]+/g, " ")}`,
+                text: [
+                    `Name: ${name}`,
+                    `Email: ${email}`,
+                    `Topic: ${topic}`,
+                    "",
+                    message,
+                ].join("\n"),
             });
 
+            if (error) {
+                console.error("Resend rejected the contact message.", {
+                    errorName: error.name,
+                });
+                return jsonError(
+                    "Unable to send your message. Please try again.",
+                    502
+                );
+            }
+        } catch (error) {
+            console.error("Resend delivery failed.", {
+                errorName: error instanceof Error ? error.name : "UnknownError",
+            });
             return jsonError(
                 "Unable to send your message. Please try again.",
                 502
             );
         }
 
-        console.log("FormSubmit accepted portfolio contact message.");
+        console.log("Resend accepted portfolio contact message.");
 
         return NextResponse.json({ success: true });
 
