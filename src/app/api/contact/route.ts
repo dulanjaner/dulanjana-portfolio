@@ -18,14 +18,12 @@ const TURNSTILE_VERIFY_URL =
 
 const ALLOWED_ORIGINS = new Set([
     "https://dulanjaner.vercel.app",
-    "https://dulanjana-portfolio.vercel.app",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
 ]);
 
 const ALLOWED_HOSTNAMES = new Set([
     "dulanjaner.vercel.app",
-    "dulanjana-portfolio.vercel.app",
     "localhost",
     "127.0.0.1",
 ]);
