@@ -13,9 +13,23 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://dulanjaner.vercel.app/"),
   title: "Dulanjana Kumarasinghe - Portfolio",
   description:
     "Portfolio of Dulanjana Kumarasinghe - Information Technology Undergraduate, Developer, and Technology Enthusiast.",
+  openGraph: {
+    type: "website",
+    siteName: "Dulanjana Kumarasinghe - Portfolio",
+    title: "Dulanjana Kumarasinghe - Portfolio",
+    description:
+      "Portfolio of Dulanjana Kumarasinghe - Information Technology Undergraduate, Developer, and Technology Enthusiast.",
+  },
+  twitter: {
+    card: "summary",
+    title: "Dulanjana Kumarasinghe - Portfolio",
+    description:
+      "Portfolio of Dulanjana Kumarasinghe - Information Technology Undergraduate, Developer, and Technology Enthusiast.",
+  },
 };
 
 export default function RootLayout({

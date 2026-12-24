@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
 
 import Navbar from "@/components/Navbar";
 import Achievements from "@/components/Achievements";
@@ -15,6 +16,20 @@ import ParticleBackground from "@/components/ParticleBackground";
 import { getPortfolioData } from "@/lib/portfolio-data";
 
 export const revalidate = 0;
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Dulanjana Kumarasinghe - Portfolio",
+    title: "Dulanjana Kumarasinghe - Portfolio",
+    description:
+      "Portfolio of Dulanjana Kumarasinghe - Information Technology Undergraduate, Developer, and Technology Enthusiast.",
+    url: "/",
+  },
+};
 
 export default async function Home() {
   const portfolioData = await getPortfolioData();
